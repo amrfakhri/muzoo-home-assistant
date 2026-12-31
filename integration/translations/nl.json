@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "Muzoo aan dit huis toevoegen? Muzoo verschijnt dan in de zijbalk en leidt je rond."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo woont hier al.",
+      "not_complete": "Sommige bestanden zijn niet aangekomen. Ga terug naar de startpagina en doe stap 2 nog een keer."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "Welterusten"
+      },
+      "morning": {
+        "name": "Goedemorgen"
+      },
+      "check": {
+        "name": "Is alles in orde?"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "Moment",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "Aangeraakt",
+              "alert": "Heeft iets gemeld",
+              "ok": "Er is op OK gedrukt"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "Nu stil"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "Nieuwe versie"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "Iets zeggen",
+      "description": "Laat het huisdier een bericht op de schermen tonen, met een gevoel.",
+      "fields": {
+        "text": {
+          "name": "Tekst",
+          "description": "De grote woorden, maximaal 60 letters."
+        },
+        "detail": {
+          "name": "Tweede regel",
+          "description": "Kleinere woorden eronder, maximaal 80 letters."
+        },
+        "feeling": {
+          "name": "Gevoel",
+          "description": "Hoe het huisdier zich erbij voelt."
+        },
+        "screen": {
+          "name": "Scherm",
+          "description": "De naam van één scherm. Laat leeg voor alle schermen."
+        },
+        "phone": {
+          "name": "Ook naar telefoons",
+          "description": "Schrijft ook naar de telefoons die bij het instellen zijn gekozen."
+        },
+        "always": {
+          "name": "Ook in de stille uren",
+          "description": "Toont het op elk moment."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "Blij",
+        "worried": "Bezorgd",
+        "alarmed": "Geschrokken",
+        "sleepy": "Slaperig"
+      }
+    }
+  }
+}

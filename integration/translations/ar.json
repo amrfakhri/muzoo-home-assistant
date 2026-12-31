@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "هل تريد إضافة Muzoo إلى هذا البيت؟ سيظهر بعدها في الشريط الجانبي ويرشدك."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo موجود هنا بالفعل.",
+      "not_complete": "لم تصل بعض الملفات. ارجع إلى صفحة البداية وأعد الخطوة 2 من فضلك."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "تصبحون على خير"
+      },
+      "morning": {
+        "name": "صباح الخير"
+      },
+      "check": {
+        "name": "هل كل شيء بخير؟"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "لحظة",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "تم لمسه",
+              "alert": "أخبر بشيء",
+              "ok": "تم الضغط على حسنًا"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "هدوء الآن"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "إصدار جديد"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "قل شيئًا",
+      "description": "يعرض الحيوان رسالة على الشاشات مع شعور.",
+      "fields": {
+        "text": {
+          "name": "النص",
+          "description": "الكلمات الكبيرة، حتى 60 حرفًا."
+        },
+        "detail": {
+          "name": "السطر الثاني",
+          "description": "كلمات أصغر تحتها، حتى 80 حرفًا."
+        },
+        "feeling": {
+          "name": "الشعور",
+          "description": "ما يشعر به الحيوان."
+        },
+        "screen": {
+          "name": "الشاشة",
+          "description": "اسم شاشة واحدة. اتركه فارغًا لكل الشاشات."
+        },
+        "phone": {
+          "name": "على الهواتف أيضًا",
+          "description": "يكتب أيضًا إلى الهواتف المختارة في الإعداد."
+        },
+        "always": {
+          "name": "حتى في ساعات الهدوء",
+          "description": "يعرضها في أي وقت."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "سعيد",
+        "worried": "قلق",
+        "alarmed": "مذعور",
+        "sleepy": "نعسان"
+      }
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "Dodać Muzoo do tego domu? Muzoo pojawi się na pasku bocznym i wszystko pokaże."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo już tu mieszka.",
+      "not_complete": "Niektóre pliki nie dotarły. Wróć na stronę startową i powtórz krok 2."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "Dobranoc"
+      },
+      "morning": {
+        "name": "Dzień dobry"
+      },
+      "check": {
+        "name": "Czy wszystko w porządku?"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "Chwila",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "Dotknięcie",
+              "alert": "Alert",
+              "ok": "Naciśnięto OK"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "Teraz cisza"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "Nowa wersja"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "Powiedz coś",
+      "description": "Zwierzak pokazuje wiadomość na ekranach, z wybranym uczuciem.",
+      "fields": {
+        "text": {
+          "name": "Tekst",
+          "description": "Duże słowa, do 60 liter."
+        },
+        "detail": {
+          "name": "Drugi wiersz",
+          "description": "Mniejsze słowa poniżej, do 80 liter."
+        },
+        "feeling": {
+          "name": "Uczucie",
+          "description": "Jak czuje się zwierzak."
+        },
+        "screen": {
+          "name": "Ekran",
+          "description": "Nazwa jednego ekranu. Zostaw puste, aby wybrać wszystkie."
+        },
+        "phone": {
+          "name": "Także na telefony",
+          "description": "Pisze też na telefony wybrane w konfiguracji."
+        },
+        "always": {
+          "name": "Także w czasie ciszy",
+          "description": "Pokazuje o każdej porze."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "Radość",
+        "worried": "Niepokój",
+        "alarmed": "Alarm",
+        "sleepy": "Senność"
+      }
+    }
+  }
+}

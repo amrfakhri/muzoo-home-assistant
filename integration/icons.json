@@ -1,0 +1,33 @@
+{
+  "entity": {
+    "button": {
+      "night": {
+        "default": "mdi:weather-night"
+      },
+      "morning": {
+        "default": "mdi:weather-sunset-up"
+      },
+      "check": {
+        "default": "mdi:home-heart"
+      }
+    },
+    "event": {
+      "moment": {
+        "default": "mdi:paw"
+      }
+    },
+    "switch": {
+      "hush": {
+        "default": "mdi:volume-high",
+        "state": {
+          "on": "mdi:volume-off"
+        }
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "service": "mdi:message-text"
+    }
+  }
+}

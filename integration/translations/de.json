@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "Muzoo zu diesem Zuhause hinzufügen? Muzoo erscheint dann in der Seitenleiste und führt dich herum."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo wohnt schon hier.",
+      "not_complete": "Einige Dateien sind nicht angekommen. Bitte geh zurück zur Startseite und mach Schritt 2 noch einmal."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "Gute Nacht"
+      },
+      "morning": {
+        "name": "Guten Morgen"
+      },
+      "check": {
+        "name": "Ist alles okay?"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "Moment",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "Berührt",
+              "alert": "Hat etwas gemeldet",
+              "ok": "OK gedrückt"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "Jetzt leise"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "Neue Version"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "Etwas sagen",
+      "description": "Das Tier zeigt eine Nachricht auf den Bildschirmen, mit einem Gefühl.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Die großen Worte, bis zu 60 Zeichen."
+        },
+        "detail": {
+          "name": "Zweite Zeile",
+          "description": "Kleinere Worte darunter, bis zu 80 Zeichen."
+        },
+        "feeling": {
+          "name": "Gefühl",
+          "description": "Wie sich das Tier dabei fühlt."
+        },
+        "screen": {
+          "name": "Bildschirm",
+          "description": "Der Name eines Bildschirms. Leer lassen für alle."
+        },
+        "phone": {
+          "name": "Auch auf Handys",
+          "description": "Schreibt auch den Handys, die in der Einrichtung gewählt sind."
+        },
+        "always": {
+          "name": "Auch in der Ruhezeit",
+          "description": "Zeigt es zu jeder Zeit."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "Fröhlich",
+        "worried": "Besorgt",
+        "alarmed": "Alarmiert",
+        "sleepy": "Müde"
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "domain": "muzoo",
+  "name": "Muzoo",
+  "after_dependencies": ["conversation", "lovelace"],
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "documentation": "https://lammahlabs.com/muzoo/help",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "single_config_entry": true,
+  "version": "0.54.3"
+}

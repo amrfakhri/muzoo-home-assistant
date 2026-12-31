@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "¿Añadir Muzoo a esta casa? Muzoo aparecerá en la barra lateral y te lo enseñará todo."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo ya vive aquí.",
+      "not_complete": "Algunos archivos no han llegado. Vuelve a la página de inicio y repite el paso 2."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "Buenas noches"
+      },
+      "morning": {
+        "name": "Buenos días"
+      },
+      "check": {
+        "name": "¿Está todo bien?"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "Momento",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "Me tocaron",
+              "alert": "Avisé de algo",
+              "ok": "Se pulsó OK"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "Silencio ahora"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "Nueva versión"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "Decir algo",
+      "description": "La mascota muestra un mensaje en las pantallas, con una emoción.",
+      "fields": {
+        "text": {
+          "name": "Texto",
+          "description": "Las palabras grandes, hasta 60 letras."
+        },
+        "detail": {
+          "name": "Segunda línea",
+          "description": "Palabras más pequeñas debajo, hasta 80 letras."
+        },
+        "feeling": {
+          "name": "Emoción",
+          "description": "Cómo se siente la mascota al decirlo."
+        },
+        "screen": {
+          "name": "Pantalla",
+          "description": "El nombre de una pantalla. Déjalo vacío para todas."
+        },
+        "phone": {
+          "name": "También en móviles",
+          "description": "Escribe también a los móviles elegidos en la configuración."
+        },
+        "always": {
+          "name": "También en horas de silencio",
+          "description": "Lo muestra a cualquier hora."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "Alegría",
+        "worried": "Preocupación",
+        "alarmed": "Alarma",
+        "sleepy": "Sueño"
+      }
+    }
+  }
+}

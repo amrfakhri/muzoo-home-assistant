@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "Aggiungere Muzoo a questa casa? Muzoo comparirà nella barra laterale e ti mostrerà tutto."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo vive già qui.",
+      "not_complete": "Alcuni file non sono arrivati. Torna alla pagina iniziale e ripeti il passo 2."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "Buonanotte"
+      },
+      "morning": {
+        "name": "Buongiorno"
+      },
+      "check": {
+        "name": "È tutto a posto?"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "Momento",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "Toccato",
+              "alert": "Ha avvisato di qualcosa",
+              "ok": "È stato premuto OK"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "Silenzio ora"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "Nuova versione"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "Dire qualcosa",
+      "description": "Fa mostrare all’animaletto un messaggio sugli schermi, con un’emozione.",
+      "fields": {
+        "text": {
+          "name": "Testo",
+          "description": "Le parole grandi, fino a 60 lettere."
+        },
+        "detail": {
+          "name": "Seconda riga",
+          "description": "Parole più piccole sotto, fino a 80 lettere."
+        },
+        "feeling": {
+          "name": "Emozione",
+          "description": "Come si sente l’animaletto."
+        },
+        "screen": {
+          "name": "Schermo",
+          "description": "Il nome di uno schermo. Lascia vuoto per tutti."
+        },
+        "phone": {
+          "name": "Anche ai telefoni",
+          "description": "Scrive anche ai telefoni scelti nella configurazione."
+        },
+        "always": {
+          "name": "Anche nelle ore di silenzio",
+          "description": "Lo mostra in qualsiasi momento."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "Allegria",
+        "worried": "Preoccupazione",
+        "alarmed": "Allarme",
+        "sleepy": "Sonno"
+      }
+    }
+  }
+}

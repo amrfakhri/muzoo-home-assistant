@@ -1,0 +1,29 @@
+say:
+  fields:
+    text:
+      required: true
+      example: "Dinner is ready!"
+      selector:
+        text:
+    detail:
+      example: "Come to the kitchen"
+      selector:
+        text:
+    feeling:
+      default: happy
+      selector:
+        select:
+          translation_key: feeling
+          options: [happy, worried, alarmed, sleepy]
+    screen:
+      example: "Kitchen tablet"
+      selector:
+        text:
+    phone:
+      default: false
+      selector:
+        boolean:
+    always:
+      default: false
+      selector:
+        boolean:

@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "Add Muzoo to this home? Muzoo then appears in the sidebar and shows you around."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo already lives here.",
+      "not_complete": "Some files did not arrive. Please go back to the start page and do step 2 once more."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "Good night"
+      },
+      "morning": {
+        "name": "Good morning"
+      },
+      "check": {
+        "name": "Is everything okay?"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "Moment",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "Touched",
+              "alert": "Told something",
+              "ok": "OK was pressed"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "Quiet now"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "New version"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "Say something",
+      "description": "Lets the pet show a message on the screens, with a feeling.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "The large words, up to 60 letters."
+        },
+        "detail": {
+          "name": "Second line",
+          "description": "Smaller words below, up to 80 letters."
+        },
+        "feeling": {
+          "name": "Feeling",
+          "description": "How the pet feels about it."
+        },
+        "screen": {
+          "name": "Screen",
+          "description": "The name of one screen. Leave it empty for all."
+        },
+        "phone": {
+          "name": "Phones too",
+          "description": "Also writes to the phones chosen in the setup."
+        },
+        "always": {
+          "name": "Even in quiet hours",
+          "description": "Shows it at any time."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "Happy",
+        "worried": "Worried",
+        "alarmed": "Alarmed",
+        "sleepy": "Sleepy"
+      }
+    }
+  }
+}

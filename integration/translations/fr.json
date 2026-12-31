@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Muzoo",
+        "description": "Ajouter Muzoo à cette maison ? Muzoo apparaîtra dans la barre latérale et te fera la visite."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Muzoo habite déjà ici.",
+      "not_complete": "Certains fichiers ne sont pas arrivés. Retourne à la page de départ et refais l’étape 2."
+    }
+  },
+  "entity": {
+    "button": {
+      "night": {
+        "name": "Bonne nuit"
+      },
+      "morning": {
+        "name": "Bonjour"
+      },
+      "check": {
+        "name": "Est-ce que tout va bien ?"
+      }
+    },
+    "event": {
+      "moment": {
+        "name": "Moment",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "touched": "Touché",
+              "alert": "Alerte donnée",
+              "ok": "OK appuyé"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "hush": {
+        "name": "Silence maintenant"
+      }
+    },
+    "update": {
+      "news": {
+        "name": "Nouvelle version"
+      }
+    }
+  },
+  "services": {
+    "say": {
+      "name": "Dire quelque chose",
+      "description": "Le compagnon affiche un message sur les écrans, avec une émotion.",
+      "fields": {
+        "text": {
+          "name": "Texte",
+          "description": "Les grands mots, jusqu’à 60 lettres."
+        },
+        "detail": {
+          "name": "Deuxième ligne",
+          "description": "Des mots plus petits en dessous, jusqu’à 80 lettres."
+        },
+        "feeling": {
+          "name": "Émotion",
+          "description": "Ce que ressent le compagnon."
+        },
+        "screen": {
+          "name": "Écran",
+          "description": "Le nom d’un écran. Laisse vide pour tous."
+        },
+        "phone": {
+          "name": "Aussi sur les téléphones",
+          "description": "Écrit aussi aux téléphones choisis dans la configuration."
+        },
+        "always": {
+          "name": "Même pendant les heures calmes",
+          "description": "L’affiche à toute heure."
+        }
+      }
+    }
+  },
+  "selector": {
+    "feeling": {
+      "options": {
+        "happy": "Joie",
+        "worried": "Inquiétude",
+        "alarmed": "Alarme",
+        "sleepy": "Sommeil"
+      }
+    }
+  }
+}
