@@ -1,0 +1,52 @@
+Muzoo Licence, version 1.0
+Copyright (c) 2026 Lammah Labs. All rights reserved.
+
+In short: use Muzoo free in your own home. Please don't copy it for others,
+sell it, or make your own version of it.
+
+"Muzoo" here means this software and everything that comes with it, such as
+its code, pets, pictures, animations, sounds, words, name and logo. It also
+means Muzoo Plus and the extra pets, if you have them.
+
+1. What you may do
+   - Install and use Muzoo free of charge in your own household, on as many of
+     its screens as you like.
+   - Make backup copies for yourself.
+   - Help another household to install its own copy from the official source.
+   - Use Plus and the extra pets under the terms you bought them with.
+
+2. What you may not do without our written permission
+   - Share, publish, rent out or sell Muzoo, or any part of it.
+   - Change Muzoo, or make another product from it or from any part of it.
+   - Take its pets, pictures, animations, sounds or words out of it and use them
+     elsewhere.
+   - Go around the key or the locks of Plus and the extra pets, or help others
+     to do so.
+   - Use the name Muzoo, its logo or its pets for a product or service of yours.
+   - Remove this licence or the copyright notices.
+
+3. Early versions
+   If we gave you a test version, please keep it and its links to yourself.
+
+4. Parts made by others
+   The letters (Baloo Bhaijaan 2, IBM Plex Sans Arabic) and wasm_exec.js and other parts of the Go
+   project belong to their makers and keep their own licences, which come with
+   Muzoo. Nothing here limits the rights those licences give you.
+
+5. Your legal rights
+   Nothing here takes away rights that the law gives you and that a licence
+   cannot limit. If Muzoo is on a website whose terms let its users view or
+   copy what is published there, those terms apply on that website only.
+
+6. No warranty
+   Muzoo is provided "as is", without warranty of any kind, as far as the law
+   allows. It is an extra. It does not replace a smoke detector, a water alarm
+   or any other safety device. As far as the law allows, Lammah Labs is not
+   liable for damage that comes from using Muzoo or from not being able to use
+   it.
+
+7. When it ends
+   This licence ends if you break it. Then please stop using Muzoo and delete
+   your copies.
+
+Questions, or would you like permission for something? hello@lammahlabs.com
