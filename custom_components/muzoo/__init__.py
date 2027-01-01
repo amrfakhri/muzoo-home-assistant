@@ -1031,7 +1031,7 @@ class Muzoo:
         """Give a screen what it needs, and nothing about the home."""
         mine = self.screens.get(screen, {})
         s = self.settings
-        out = {k: s[k] for k in ("vol", "talk", "cap", "calm", "h24", "after", "done", "pet", "season", "moon", "xmas", "easter", "kids")} | {"lang": s["lang"] or "en"}
+        out = {k: s[k] for k in ("vol", "talk", "talker", "cap", "calm", "h24", "after", "done", "pet", "season", "moon", "xmas", "easter", "kids")} | {"lang": s["lang"] or "en"}
         today = dt_util.now().date()
         out |= {"day": today.isoformat(), "bday": settings.born(s, today) if self.plus else [], "plus": self.plus or None, "own": self.own, "engine": self.licence.moves or None}  # for the clothes of the season
         if not self.plus:

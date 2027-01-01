@@ -51,7 +51,7 @@
   "services": {
     "say": {
       "name": "Dire qualcosa",
-      "description": "Fa mostrare all’animaletto un messaggio sugli schermi, con un’emozione.",
+      "description": "Fa mostrare al personaggio un messaggio sugli schermi, con un’emozione.",
       "fields": {
         "text": {
           "name": "Testo",
@@ -63,7 +63,7 @@
         },
         "feeling": {
           "name": "Emozione",
-          "description": "Come si sente l’animaletto."
+          "description": "Come si sente il personaggio."
         },
         "screen": {
           "name": "Schermo",

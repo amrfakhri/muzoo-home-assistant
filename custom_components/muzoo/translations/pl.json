@@ -51,7 +51,7 @@
   "services": {
     "say": {
       "name": "Powiedz coś",
-      "description": "Zwierzak pokazuje wiadomość na ekranach, z wybranym uczuciem.",
+      "description": "Postać pokazuje wiadomość na ekranach, z wybranym uczuciem.",
       "fields": {
         "text": {
           "name": "Tekst",
@@ -63,7 +63,7 @@
         },
         "feeling": {
           "name": "Uczucie",
-          "description": "Jak czuje się zwierzak."
+          "description": "Jak czuje się postać."
         },
         "screen": {
           "name": "Ekran",

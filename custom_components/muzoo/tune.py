@@ -7,7 +7,7 @@ from .words import say
 
 ROWS, TILES = 5, 8  # what fits on one page: lines, or tiles in two columns
 ALLOW, SOON = (0, 1, 10), 600  # not at all, always, or for ten minutes; and that in seconds
-PETS = {"fluffy": "Fluffy", "astronaut": "Astronaut", "cat": "Cat", "puppy": "Puppy", "bunny": "Bunny", "panda": "Panda", "dino": "Dino", "robot": "Robot", "lantern": "Lantern", "jelly": "Jelly", "dragon": "Dragon", "fox": "Fox", "owl": "Owl", "crane": "Paper crane", "shadow": "Shadow"}
+PETS = {"fluffy": "Fluffy", "astronaut": "Astronaut", "cat": "Cat", "puppy": "Puppy", "mira": "Mira", "radio": "Radio", "bunny": "Bunny", "panda": "Panda", "dino": "Dino", "robot": "Robot", "lantern": "Lantern", "jelly": "Jelly", "dragon": "Dragon", "fox": "Fox", "owl": "Owl", "crane": "Paper crane", "shadow": "Shadow"}
 LANGUAGES = {"en": "English", "de": "Deutsch", "ar": "العربية", "es": "Español", "fr": "Français", "nl": "Nederlands", "it": "Italiano", "pl": "Polski"}
 TALK = {"voice": "Voice", "sounds": "Sounds only", "silent": "Silent"}
 LOUD = (20, 40, 60, 80, 100)
@@ -72,7 +72,7 @@ class Pages:
         if at == "home":
             quiet = t("Quiet now") if s["hush"] else on(s["q"])
             return "Settings", [
-                ["pet", t("My pet"), t(PETS[s["pet"]]), ""],
+                ["pet", t("My character"), t(PETS[s["pet"]]), ""],
                 ["talk", t("Sound"), t(TALK[self.talk()]), ""],
                 ["alerts", t("Alerts"), "", ""],
                 ["quiet", t("Quiet hours"), quiet, ""],
@@ -82,7 +82,7 @@ class Pages:
                 ["phone", t("On my phone"), "", ""],
             ]
         if at == "pet":
-            return "My pet", [_choice(k, t(PETS[k]), s["pet"] == k) for k in PETS if k in settings.FREE or k in muzoo.own]
+            return "My character", [_choice(k, t(PETS[k]), s["pet"] == k) for k in PETS if k in settings.FREE or k in muzoo.own]
         if at == "talk":
             return "Sound", [_choice(k, t(v), self.talk() == k) for k, v in TALK.items() if k != "voice" or muzoo.plus] + [["vol", t("Volume"), f"{round(s['vol'])} %", ""]]
         if at == "vol":

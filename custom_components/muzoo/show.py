@@ -79,12 +79,18 @@ def suit(places: dict[str, dict[str, bytes]], name: str, keep: str = "") -> bool
     return False
 
 
+# An add-on before 0.17 refuses more than 40. These it never says, or only now and then
+UNSAID = ("soon", "dose", "praise", "guard", "party", "suit", "room", "habit", "look", "home", "treat", "silent", "dizzy")
+
+
 def voice(files: dict[str, bytes], lang: str) -> bytes:
     """Give one line that says what is inside, then the sound."""
     if not (tool := shutil.which("ffmpeg")):
         raise OSError("ffmpeg is not installed")
     about, sound = [], []
     for name, clip in json.loads(files[f"voice/{lang}.json"]).items():
+        if name in UNSAID:
+            continue
         done = subprocess.run([tool, "-v", "error", "-i", "pipe:0", "-ar", "24000", "-c:a", "pcm_s16le", "-f", "wav", "pipe:1"], input=base64.b64decode(clip["sound"]), capture_output=True, timeout=60, check=True)
         with wave.open(io.BytesIO(done.stdout)) as w:
             raw, channels = w.readframes(w.getnframes()), w.getnchannels()
@@ -94,11 +100,16 @@ def voice(files: dict[str, bytes], lang: str) -> bytes:
     return json.dumps(about, separators=(",", ":")).encode() + b"\n" + b"".join(sound)
 
 
-def prepare(files: dict[str, bytes], pet: str, lang: str, speaks: bool, wear: str = "") -> None:
+def prepare(files: dict[str, bytes], pet: str, lang: str, speaks: bool, wear: str = "", who: str = "") -> None:
     """Make the picture and the voice out of a package, each only once. Like all of Plus they stay in memory, and only the ones in use."""
+    who = who or lang  # the recordings of a person lie under the name of the language too, so an add-on only knows one address
     want = {f"show/{pet}.png"} if f"pet/{pet}.webp" in files else set()
     if speaks:
         want.add(f"show/{lang}.pcm")
+        if files.get("show/who") == who.encode():
+            want.add("show/who")
+        else:
+            files.pop(f"show/{lang}.pcm", None)
     if wear:
         want.add(f"show/suit_{wear}.png")
     for old in [n for n in files if n.startswith("show/") and n not in want]:
@@ -107,14 +118,15 @@ def prepare(files: dict[str, bytes], pet: str, lang: str, speaks: bool, wear: st
         files[f"show/{pet}.png"] = picture(files, pet)
     if speaks and f"show/{lang}.pcm" not in files:
         try:
-            files[f"show/{lang}.pcm"] = voice(files, lang)
+            files[f"show/{lang}.pcm"] = voice(files, who)
+            files["show/who"] = who.encode()
         except (OSError, KeyError, ValueError, EOFError, wave.Error, subprocess.SubprocessError) as err:
-            LOG.warning("The voice could not be made ready for the Echo Show, it uses the pet's own sounds: %s", err)
+            LOG.warning("The voice could not be made ready for the Echo Show, it uses its own sounds: %s", err)
 
 
-def prepare_all(places: dict[str, dict[str, bytes]], pet: str, lang: str, speaks: bool, wear: str = "") -> None:
+def prepare_all(places: dict[str, dict[str, bytes]], pet: str, lang: str, speaks: bool, wear: str = "", who: str = "") -> None:
     for files in list(places.values()):
-        prepare(files, pet, lang, speaks and f"voice/{lang}.json" in files, wear)
+        prepare(files, pet, lang, speaks and f"voice/{who or lang}.json" in files, wear, who)
     if wear:
         suit(places, wear, wear)
 
@@ -146,6 +158,7 @@ class Show:
         self.skies = False  # it can show any weather, to try it out: since 0.12
         self.looks = False  # and everything else there is to look at: since 0.14
         self.hints = False  # it dresses by itself, and shows how to play with it: since 0.15
+        self.grown = False  # it knows the grown-up characters: since 0.17
         self.sky: str | None = None  # the weather it showed last,
         self.skied = 0.0  # and when
 
@@ -169,6 +182,13 @@ class Show:
         """What this screen needs to know, all of it short."""
         now = self.muzoo.public(self.screen)
         out = {k: now[k] for k in ("lang", "pet", "talk", "vol", "quiet", "mood")} | {"on": bool(now["on"] and now["done"]), "name": str(now["name"])[:40], "cap": bool(now["cap"]), "h24": bool(now["h24"]), "card": now["look"] != "full" and not self.face}  # never over its own clock
+        if now["pet"] in settings.GROWN:
+            if self.grown:
+                out["whose"] = now["talker"] or settings.GROWN[now["pet"]]
+                if not settings.voice_of(now["pet"], now["lang"], now["talker"]) and out["talk"] == "voice":
+                    out["talk"] = "sounds"  # not in this language
+            else:  # an older add-on cannot draw it
+                out["pet"] = "fluffy"
         out["tz"] = int(dt_util.now().utcoffset().total_seconds() // 60)
         out |= {k: v for k, v in self.muzoo.facts(self.screen).items() if k != "pray"}
         out["plus"] = out["den"] = ""  # where the voices are, and where this pet is when it was opened by a key
@@ -176,7 +196,7 @@ class Show:
             with suppress(NoURLAvailableError):
                 here = get_url(self.hass, allow_cloud=False, prefer_external=False)
                 out["plus"] = self.muzoo.plus and here + self.muzoo.plus
-                out["den"] = (den := self.muzoo.own.get(now["pet"], "")) and here + den
+                out["den"] = (den := self.muzoo.own.get(now["pet"] if self.grown or now["pet"] not in settings.GROWN else "fluffy", "")) and here + den
         out["wear"] = self.muzoo.wears() if self.hints else ""  # the clothes of today
         out["timer"] = bool(now["timer"])
         out["past"] = not now["quiet"] and not self.muzoo.screens.get(self.screen, {}).get("kid")  # the button stays, also on a calm day
@@ -200,17 +220,18 @@ class Show:
             self.asked = time.monotonic()
             if now["on"] and (now["plus"] or now["den"]):
                 try:
-                    await self.hass.async_add_executor_job(prepare_all, self.muzoo.licence.places(), now["pet"], now["lang"], now["talk"] == "voice", now["wear"])
+                    await self.hass.async_add_executor_job(prepare_all, self.muzoo.licence.places(), now["pet"], now["lang"], now["talk"] == "voice", now["wear"], settings.voice_of(now["pet"], now["lang"], now.get("whose", "")))
                 except (OSError, KeyError, ValueError) as err:
-                    LOG.warning("The pet could not be made ready for the Echo Show: %s", err)
+                    LOG.warning("The character could not be made ready for the Echo Show: %s", err)
             try:
                 answer = await self.call("state", now | {"at": time.time()})  # its clock may be wrong
                 have = int((said := json.loads(answer))["have"])
                 now_ = tuple(int(n) for n in re.findall(r"\d+", str(said.get("version", "")))[:2])
                 self.skies, self.looks = now_ >= (0, 12), now_ >= (0, 14)
                 self.tunes, self.hints = now_ >= (0, 13), now_ >= (0, 15)
+                self.grown = now_ >= (0, 17)
             except (HomeAssistantError, TimeoutError, ValueError, KeyError, TypeError) as err:
-                LOG.debug("%s has no pet: %s", self.service, err)
+                LOG.debug("%s shows no character: %s", self.service, err)
                 self.leave()
                 return
             if self.over:

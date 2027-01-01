@@ -51,7 +51,7 @@
   "services": {
     "say": {
       "name": "Say something",
-      "description": "Lets the pet show a message on the screens, with a feeling.",
+      "description": "Lets your character show a message on the screens, with a feeling.",
       "fields": {
         "text": {
           "name": "Text",
@@ -63,7 +63,7 @@
         },
         "feeling": {
           "name": "Feeling",
-          "description": "How the pet feels about it."
+          "description": "How the character feels about it."
         },
         "screen": {
           "name": "Screen",

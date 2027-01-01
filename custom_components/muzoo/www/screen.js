@@ -6,7 +6,7 @@ let id=store.get('muzoo-screen');if(!id){id=[...crypto.getRandomValues(new Uint8
 const guess=()=>{const u=navigator.userAgent,touchMac=/Macintosh/.test(u)&&navigator.maxTouchPoints>1;
  return /CrKey/.test(u)?'Google screen':/\bTV\b|BRAVIA|\bAFT[A-Z]|GoogleTV|Tizen|Web0S/i.test(u)?'TV':/iPad/.test(u)||touchMac?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):/Windows/.test(u)?'Windows computer':/Macintosh/.test(u)?'Mac':/Linux/.test(u)?'Linux screen':'Screen'};
 // one frame with a living Muzoo inside
-export function frame(events={first:()=>Z.state}){const f=document.createElement('iframe');f.title='Your home pet';if(at.startsWith(location.origin+'/'))f.src=at+'live.html';else fetch(at+'live.html').then(r=>r.text()).then(t=>{f.srcdoc=t.replace('<head>',`<head><base href="${at}">`)}).catch(e=>f.muzoo?.failed(e)); // on the page of Google screens our files come from another address
+export function frame(events={first:()=>Z.state}){const f=document.createElement('iframe');f.title='Your home character';if(at.startsWith(location.origin+'/'))f.src=at+'live.html';else fetch(at+'live.html').then(r=>r.text()).then(t=>{f.srcdoc=t.replace('<head>',`<head><base href="${at}">`)}).catch(e=>f.muzoo?.failed(e)); // on the page of Google screens our files come from another address
  f.allow='autoplay';f.setAttribute('scrolling','no');f.style.cssText='border:0;display:block;background:#17494a;color-scheme:normal';
  events={did:w=>Z.ask({type:'muzoo/did',screen:id,what:w}).catch(()=>{}),act:d=>Z.ask({type:'muzoo/do',do:d}),game:k=>Z.play('play',k),menu:()=>Z.play('menu'),kids:()=>Z.kids(),ask:w=>Z.ask({type:'muzoo/ask',screen:id,what:w}),todo:()=>Z.play('todo'),days:()=>Z.play('days'),orders:()=>Z.play('orders'),parcels:()=>Z.ask({type:'muzoo/orders',screen:id}),plans:()=>Z.ask({type:'muzoo/days',screen:id}),past:()=>Z.play('past'),missed:()=>Z.ask({type:'muzoo/past',screen:id}),send:()=>Z.play('send'),notes:q=>Z.ask({type:'muzoo/send',screen:id,...q}),timer:()=>Z.play('timer'),timers:q=>Z.ask({type:'muzoo/timer',screen:id,...q}),todos:()=>Z.ask({type:'muzoo/todo',screen:id}),tick:(item,done)=>Z.ask({type:'muzoo/tick',screen:id,item,done}),...events};
  f.live=new Promise((yes,no)=>{f.muzoo={...events,ready:()=>yes(f.contentWindow.muzooLive),failed:no}});f.live.catch(()=>{});return f}
@@ -66,9 +66,9 @@ if(!Z.started){Z.started=true;
 // Muzoo as a card on a dashboard
 if(!customElements.get('muzoo-card')){customElements.define('muzoo-card',class extends HTMLElement{
  setConfig(c){this.full=!!c.full;this.h=Math.min(900,Math.max(120,+c.height||260))}
- connectedCallback(){Z.cards.add(this);if(this.f){this.f.remove()}const c=document.createElement('ha-card');c.style.cssText='display:block;overflow:hidden';this.f=frame();this.f.style.width='100%';this.f.style.height=this.full?'100vh':this.h+'px';c.append(this.f);this.replaceChildren(c);this.f.live.then(l=>{l.mode(this.full?'idle':'small');if(Z.state)l.state(Z.state)},()=>{c.textContent='Your pet cannot start on this screen.';c.style.padding='16px'})}
+ connectedCallback(){Z.cards.add(this);if(this.f){this.f.remove()}const c=document.createElement('ha-card');c.style.cssText='display:block;overflow:hidden';this.f=frame();this.f.style.width='100%';this.f.style.height=this.full?'100vh':this.h+'px';c.append(this.f);this.replaceChildren(c);this.f.live.then(l=>{l.mode(this.full?'idle':'small');if(Z.state)l.state(Z.state)},()=>{c.textContent='Your character cannot start on this screen.';c.style.padding='16px'})}
  disconnectedCallback(){Z.cards.delete(this);this.replaceChildren();this.f=null}
  state(s){this.f?.live.then(l=>l.state(s),()=>{})}
  moment(n){this.f?.live.then(l=>l.moment(n),()=>{})}
  set hass(h){Z.from?.(h.connection)}getCardSize(){return Math.ceil(this.h/50)}getGridOptions(){return{columns:6,min_columns:3}}static getStubConfig(){return{}}});
- (window.customCards??=[]).push({type:'muzoo-card',name:'Muzoo',description:'Your home pet, live on the dashboard',preview:false})}
+ (window.customCards??=[]).push({type:'muzoo-card',name:'Muzoo',description:'Your home character, live on the dashboard',preview:false})}

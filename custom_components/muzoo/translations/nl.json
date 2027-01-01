@@ -51,7 +51,7 @@
   "services": {
     "say": {
       "name": "Iets zeggen",
-      "description": "Laat het huisdier een bericht op de schermen tonen, met een gevoel.",
+      "description": "Laat het figuur een bericht op de schermen tonen, met een gevoel.",
       "fields": {
         "text": {
           "name": "Tekst",
@@ -63,7 +63,7 @@
         },
         "feeling": {
           "name": "Gevoel",
-          "description": "Hoe het huisdier zich erbij voelt."
+          "description": "Hoe het figuur zich erbij voelt."
         },
         "screen": {
           "name": "Scherm",

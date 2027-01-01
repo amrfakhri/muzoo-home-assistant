@@ -10,7 +10,9 @@ from . import doses
 from .words import LANGS
 
 # The pets and a first name for each. The same list is in setup.js.
-PETS = {"fluffy": "Muzoo", "astronaut": "Nova", "cat": "Mimi", "puppy": "Biscuit", "bunny": "Momo", "panda": "Bao", "dino": "Rex", "robot": "Bip", "lantern": "Nour", "jelly": "Lulu", "dragon": "Ember", "fox": "Rowan", "owl": "Sage", "crane": "Tsuru", "shadow": "Shadow"}
+PETS = {"fluffy": "Muzoo", "astronaut": "Nova", "cat": "Mimi", "puppy": "Biscuit", "bunny": "Momo", "panda": "Bao", "dino": "Rex", "robot": "Bip", "lantern": "Nour", "jelly": "Lulu", "dragon": "Ember", "fox": "Rowan", "owl": "Sage", "crane": "Tsuru", "shadow": "Shadow", "mira": "Mira", "radio": "Walt"}
+GROWN = {"astronaut": "w", "mira": "w", "radio": "m"}  # they speak like people: whose voice it is when nobody chose one
+CLEAR = ("en", "ar")  # the languages these voices speak
 FREE = ("fluffy", "astronaut", "cat", "puppy")  # the others come with the Plus package
 START = {
     "lang": "",  # empty until the setup has asked: English
@@ -58,6 +60,7 @@ START = {
     "bed": {},  # device: also at bedtime, or not
     "hear": True,  # a voice assistant of Home Assistant can ask the pet, by its name
     "sky": True,  # the pet reacts to the weather
+    "talker": "",  # who speaks for a grown-up character: w, m, or empty for its own
     "talk": "voice",  # voice, sounds, or silent: then only smoke and leaks are heard
     "worry": True,  # the pet looks worried while something is open or wet
     "dance": False,  # and dances to music: people decide, for not every home wants that
@@ -170,6 +173,8 @@ def clean(patch: dict) -> dict:
             value = value if isinstance(value, str) and len(value) <= 255 else None
         elif key == "look":
             value = value if value in ("card", "float", "full") else None
+        elif key == "talker":
+            value = value if value in ("", "w", "m") else None
         elif key == "talk":
             value = value if value in ("voice", "sounds", "silent") else None
         elif key == "after":
@@ -196,6 +201,13 @@ def gets(settings: dict, phone: str, kind: str) -> bool:
     if not settings["phones"].get(phone):
         return False
     return bool(settings["phoneOwn"].get(f"{phone}|{kind}", settings["phoneLoud"] if kind == "loud" else settings["phoneFor"].get(kind, 0)))
+
+
+def voice_of(pet: str, lang: str, talker: str) -> str:
+    """Give the recordings a character speaks with, or nothing when it has none in this language."""
+    if pet not in GROWN:
+        return lang
+    return f"{lang}_{talker or GROWN[pet]}" if lang in CLEAR else ""
 
 
 def pet_name(settings: dict) -> str:

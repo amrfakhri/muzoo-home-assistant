@@ -92,13 +92,16 @@ const SOUND={fluffy:[523.25,'sine',[[1,1],[2,.25]],1,1,6e3,1,0,0,.27],cat:[587.3
  jelly:[698.46,'sine',[[1,1],[2,.12]],.72,1.16,5200,.7,7,14,.3],dragon:[329.63,'triangle',[[1,1],[2,.3],[3,.12]],.9,1,1700,.9,0,0,.36],
  fox:[293.66,'triangle',[[1,1],[2,.18],[4,.06]],.94,1.04,2100,1,0,0,.35],owl:[246.94,'sine',[[1,1],[2,.22],[3,.05]],1.05,.92,1500,1.1,5,7,.27],
  crane:[554.37,'triangle',[[1,1],[2,.12],[3.98,.3]],1.05,1,5200,.65,0,0,.36],
- astronaut:[440,'sine',[[1,1],[2,.1],[4,.05]],1,1,3600,.9,0,0,.3], // one clear, calm tone
+ astronaut:[415.3,'sine',[[1,1],[2,.1],[4,.05]],1,1,3600,.7,0,0,.3], // one clear, calm tone
+ mira:[466.16,'sine',[[1,1],[2,.14],[3,.04]],1,1,4200,.7,0,0,.3],radio:[349.23,'triangle',[[1,1],[2,.2],[3,.08]],1,1,1900,.85,0,0,.34],
  shadow:[369.99,'sine',[[1,1],[1.5,.22],[2.99,.14]],.8,1.1,3200,1.15,4.5,10,.32]};
 const LOUD=/^(smoke|leak|gas)$/,ALARM=[0,.9,1.8].flatMap(d=>[[988,d],[1318.5,d+.16],[988,d+.32]]);
 // ---- every pet has a voice of its own: how high it is, and whether it hums like a machine. All are made from the same recordings, with the same length, so the mouth still fits.
 const VOICE={fluffy:[1],cat:[1.14],puppy:[.87],bunny:[1.3],panda:[.79],dino:[.68],robot:[.95,1],lantern:[.92],jelly:[1.22],dragon:[.74],fox:[.83],owl:[.71],crane:[1.07],shadow:[1.035]};
-const ALONE=['astronaut']; // who does not speak with these recordings: until its own voices are here, it has its sounds
-const quietOne=()=>ALONE.includes(pet);
+// the grown-up characters speak like people: a woman or a man, as somebody chose. In a language without these recordings they have their sounds
+const ALONE=['astronaut','mira','radio'],CLEAR=['en','ar'],BORN={radio:'m'};let talker='',clear=null,calmOn=false;
+const whose=id=>talker||BORN[id]||'w',tape=(id,lang)=>ALONE.includes(id)?CLEAR.includes(lang)?`${lang}_${whose(id)}`:'':SPEAKS.includes(lang)?lang:'';
+const quietOne=()=>ALONE.includes(pet)!==calmOn; // the voice that is here is not its own
 // shape changes the voice in v (24 kHz) and keeps its length: read faster or slower, then put together again from pieces that fit each other
 function shape(v,up,hum){const N=v.length;if(up!==1){const M=Math.floor(N/up),x=new Float32Array(M+1200),H=360,W=720,S=216,o=new Float32Array(N+W),near=j=>j>=0&&j<x.length?x[j]:0;
   for(let i=0;i<M;i++){const a=i*up,j=a|0,f=a-j,q=v[j-1]||0,r=v[j]||0,s=v[j+1]||0,t=v[j+2]||0;x[i]=r+.5*f*(s-q+f*(2*q-5*r+4*s-t+f*(3*(r-s)+t-q)))}
@@ -109,13 +112,15 @@ function shape(v,up,hum){const N=v.length;if(up!==1){const M=Math.floor(N/up),x=
  return v}
 // voiced makes the sounds of one pet from the tracks of a language, beside the page, so that the pet keeps moving
 let maker=null,jobs=new Map(),jobN=0;
-function voiced(raw,id){const [up,hum]=VOICE[id]||[1],c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,24000),mix=done=>{const p={};for(const n in raw){const [v,t]=raw[n],b=c.createBuffer(1,v.length,24000),o=b.getChannelData(0),w=done?.[n]||v,k=done?.[n]?1:1/32768;for(let i=0;i<o.length;i++)o[i]=Math.max(-1,Math.min(1,w[i]*k+(t?t[i]/32768:0)));p[n]=b}return p};
- const plain=()=>mix(null);if(up===1&&!hum||!Object.values(raw).some(r=>r[1]))return Promise.resolve(plain());
- return new Promise(end=>{try{if(!maker){maker=new Worker(URL.createObjectURL(new Blob([shape+';onmessage=e=>{const{k,raw,up,hum}=e.data,o={};for(const n in raw){const f=new Float32Array(raw[n].length);for(let i=0;i<f.length;i++)f[i]=raw[n][i]/32768;o[n]=shape(f,up,hum).slice()}postMessage({k,o},Object.values(o).map(v=>v.buffer))}'],{type:'text/javascript'})));
-   maker.onmessage=e=>{const f=jobs.get(e.data.k);jobs.delete(e.data.k);f?.(e.data.o)};maker.onerror=()=>{for(const f of jobs.values())f(null);jobs.clear();maker=null}}
-  const k=++jobN;jobs.set(k,o=>end(o?mix(o):plain()));maker.postMessage({k,up,hum,raw:Object.fromEntries(Object.entries(raw).map(([n,r])=>[n,r[0]]))})}catch{end(plain())}})}
-const kept={pack:null,snd:null};
-async function revoice(id){if(ALONE.includes(id))return;for(const w of ['pack','snd']){const raw=kept[w];if(!raw)continue;const p=await voiced(raw,id);if(pet!==id||kept[w]!==raw)return;if(w==='pack')pack=p;else snd=p}}
+const SOONER=['hello','door','welcome','okay','hug'],row=raw=>Object.keys(raw).sort((a,b)=>(SOONER.indexOf(b)>=0)-(SOONER.indexOf(a)>=0));
+function voiced(raw,id,each){const [up,hum]=VOICE[id]||[1],c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,24000),one=(n,done)=>{const [v,t]=raw[n],b=c.createBuffer(1,v.length,24000),o=b.getChannelData(0),w=done||v,k=done?1:1/32768;for(let i=0;i<o.length;i++)o[i]=Math.max(-1,Math.min(1,w[i]*k+(t?t[i]/32768:0)));p[n]=b;each?.(n,b)},p={};
+ const plain=()=>{for(const n in raw)if(!p[n])one(n);return p};if(up===1&&!hum||!Object.values(raw).some(r=>r[1]))return Promise.resolve(plain());
+ return new Promise(end=>{try{if(!maker){maker=new Worker(URL.createObjectURL(new Blob([shape+';onmessage=e=>{const{k,raw,up,hum}=e.data,o={};for(const n in raw){const f=new Float32Array(raw[n].length);for(let i=0;i<f.length;i++)f[i]=raw[n][i]/32768;const v=shape(f,up,hum).slice();postMessage({k,n,v},[v.buffer])}postMessage({k})}'],{type:'text/javascript'})));
+   maker.onmessage=e=>{const{k,n,v}=e.data,f=jobs.get(k);if(n)return f?.one(n,v);jobs.delete(k);f?.(1)};maker.onerror=()=>{for(const f of jobs.values())f(null);jobs.clear();maker=null}}
+  if(maker.busy&&jobs.size&&![...jobs.values()].some(f=>f.id===id)){maker.terminate();const old=[...jobs.values()];jobs.clear();maker=null;for(const f of old)f(0);voiced(raw,id,each).then(end);return} // nobody waits for the one before any more
+  const k=++jobN,f=o=>end(o===0?{}:o?p:plain());f.id=id;f.one=one;jobs.set(k,f);maker.busy=true;maker.postMessage({k,up,hum,raw:Object.fromEntries(row(raw).map(n=>[n,raw[n][0]]))})}catch{end(plain())}})}
+const kept={pack:null,snd:null};let unready=false; // unready: its voice is being made. What is not there yet is told with its sound, never with the voice of another
+async function revoice(id){if(ALONE.includes(id)||calmOn){if(spoken&&(!calmOn||!ALONE.includes(id)||clear?.k!==plus+tape(id,tongue)))await api.speak(tongue);return}if(kept.pack)pack={};snd={};unready=true;for(const w of ['pack','snd']){const raw=kept[w];if(!raw)continue;const p=await voiced(raw,id,(n,b)=>{if(pet===id&&kept[w]===raw)(w==='pack'?pack:snd)[n]=b});if(pet!==id||kept[w]!==raw)return;if(w==='pack')pack=p;else snd=p}unready=false}
 // notes plays one melody and returns how to stop it
 function notes(c,out,id,n){const t=c.currentTime+.05,bus=c.createGain();bus.connect(out);const stop=()=>{try{bus.gain.cancelScheduledValues(0);bus.gain.setTargetAtTime(0,c.currentTime,.015);setTimeout(()=>bus.disconnect(),200)}catch{}};
  const one=(to,wave,f0,f1,at,len,v,rate,deep)=>{const o=c.createOscillator(),g=c.createGain();o.type=wave;o.frequency.setValueAtTime(f0,at);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,at+len*.6);let w;if(rate){w=c.createOscillator();const k=c.createGain();w.frequency.value=rate;k.gain.value=deep;w.connect(k);k.connect(o.frequency);w.start(at);w.stop(at+len+.05)}
@@ -124,7 +129,7 @@ function notes(c,out,id,n){const t=c.currentTime+.05,bus=c.createGain();bus.conn
  const [root,wave,parts,from,to,cut,long,rate,deep,loud]=SOUND[id]||SOUND.fluffy,low=c.createBiquadFilter();low.frequency.value=cut;low.connect(bus);
  for(const[h,at,len]of TUNE[n]||[])for(const[k,v]of parts){const f=root*2**(h/12)*k;one(low,wave,f*from,f*to,t+at,Math.max(.12,len*long),v*loud,rate,deep*f/root)}
  return{stop}}
-function say(n){if(node){try{node.stop()}catch{}node=null}if(talks==='silent'&&!LOUD.test(n))return;const b=mum||quietOne()?null:pack[n]||snd[n];if(!b&&ac&&!mute&&(SOFT.includes(n)||LOUD.test(n)||(plus===null||mum||quietOne())&&TUNE[n])){if(ac.state==='running')node=notes(ac,gain,pet,n);return}if(!ac||!b||mute)return;node=ac.createBufferSource();node.buffer=b;node.connect(gain);node.start();if(ac.state!=='running'){const n=node;setTimeout(()=>{if(ac.state!=='running')try{n.stop()}catch{}},600)}} // not allowed to speak yet: stay silent instead of speaking late
+function say(n){if(node){try{node.stop()}catch{}node=null}if(talks==='silent'&&!LOUD.test(n))return;const b=mum||quietOne()?null:pack[n]||(calmOn?null:snd[n]);if(!b&&ac&&!mute&&(SOFT.includes(n)||LOUD.test(n)||(plus===null||mum||quietOne()||calmOn||unready)&&TUNE[n])){if(ac.state==='running')node=notes(ac,gain,pet,n);return}if(!ac||!b||mute)return;node=ac.createBufferSource();node.buffer=b;node.connect(gain);node.start();if(ac.state!=='running'){const n=node;setTimeout(()=>{if(ac.state!=='running')try{n.stop()}catch{}},600)}} // not allowed to speak yet: stay silent instead of speaking late
 const tone=k=>{if(!ac||mute||talks==='silent'||ac.state!=='running')return;const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=k>1?523.3*2**([0,2,4,7,9,12,14,16][k-2]/12):k?784:523.3;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+.42);o.connect(g);g.connect(gain);o.start(t);o.stop(t+.45)}; // a low and a high one for its hands
 const lag=()=>ac?Math.min(.3,ac.outputLatency||ac.baseLatency||0):0,sec=()=>performance.now()/1000;
 let pack={},spoken=0,tune=[false,false];
@@ -137,7 +142,7 @@ const box=document.createElement('div');box.id='words';box.hidden=true;document.
 const drawn=/^[\x20-\x7e·€£’–é]*$/; // the letters there are pictures of
 let hearts=0;const GAME={hide:'Watch the heart!',guess:'Which hand?',win:'You found it!',miss:'The other hand!',watch:'Watch my hands!',repeat:'Your turn!',right:'Just like me!',wrong:'Not quite!',champ:'You win!',lost:'I win!',catch:'Catch the hearts!',caught:'You caught {0}!',groove:'Dance with me!',quick:'You got me!',late:'Too slow!',early:'I was still dancing!'}; // a small game, in the pet's own movements
 const turnWords=s=>{const [r,w]=host.score();if(s==='catch')return[T(GAME[s]),T('Hearts: {0}',w)];if(s==='caught'){const old=+keep(globalThis.localStorage,'muzooHearts')||0;if(w>old)keep(globalThis.localStorage,'muzooHearts',w);return[w?T(GAME[s],w):T('Let’s try again!'),w>old?T('A new record!'):T('Your record: {0}',old)]}if(s==='groove')return[T(GAME[s]),T('Tap when I stop!')];return[T(GAME[s]),/hide|watch/.test(s)?T('Round {0} of 3',r):s==='guess'?T('Tap a hand'):s==='repeat'?T('Tap them in the same order'):T('You {0} · Me {1}',w,r-w)]};
-const own=(n,head,detail)=>{const c=!head&&quietOne()&&CALM[n],h=c?T(c):head||(HEADS[n]?T(HEADS[n]):'');return c||!gl||T.lang!=='en'||!drawn.test(h+detail)?[h,T.rtl?detail.replace(/, /g,'، '):detail]:null};
+const own=(n,head,detail)=>{const c=!head&&ALONE.includes(pet)&&CALM[n],h=c?T(c):head||(HEADS[n]?T(HEADS[n]):'');return c||!gl||T.lang!=='en'||!drawn.test(h+detail)?[h,T.rtl?detail.replace(/, /g,'، '):detail]:null};
 function write(w){box.hidden=!w;box.className='';if(!w)return;box.lang=T.lang;box.dir=T.rtl?'rtl':'ltr';let n=0;
  box.replaceChildren(...w.filter(Boolean).map(t=>{const p=document.createElement('p');let to=p; // inside Arabic, the words of a Latin name stay in their own order
   t.split(/[^\S\u00a0]+/).forEach((x,k)=>{const i=document.createElement('i');i.textContent=x;i.style.setProperty('--n',n++);p.append(k&&to===p?' ':'');
@@ -175,7 +180,7 @@ async function wear(id){if(!gl)return plain(id); // the page keeps the old one u
  host.wear(text);pet=id;tall=o.tall;if(suit)host.clothe(sized());fit();await Promise.race([revoice(id),new Promise(r=>setTimeout(r,900))]);return true}
 // ---- the clothes of a season, in the same way
 // how a hat sits on each pet: aside, up, size, turn, and whether there is room for a bow tie
-const FIT={fluffy:[0,0,1,0,1],cat:[0,0,1,0,0],puppy:[0,0,1,0,0],bunny:[0,0,1,0,0],panda:[0,0,1,0,1],dino:[0,0,1,0,1],robot:[0,0,1,0,1],lantern:[0,-30,1,0,0],jelly:[0,14,.82,0,0],dragon:[0,0,1,0,0],fox:[0,-50,.74,0,0],owl:[0,-60,.84,0,0],crane:[0,-86,.46,0,0],shadow:[-16,18,.86,-.05,0],astronaut:[0,0,1,0,0]};
+const FIT={fluffy:[0,0,1,0,1],cat:[0,0,1,0,0],puppy:[0,0,1,0,0],bunny:[0,0,1,0,0],panda:[0,0,1,0,1],dino:[0,0,1,0,1],robot:[0,0,1,0,1],lantern:[0,-30,1,0,0],jelly:[0,14,.82,0,0],dragon:[0,0,1,0,0],fox:[0,-50,.74,0,0],owl:[0,-60,.84,0,0],crane:[0,-86,.46,0,0],shadow:[-16,18,.86,-.05,0],astronaut:[0,-102,.82,0,0],mira:[0,-131,.64,0,0],radio:[0,-98,.8,0,0]};
 let suit='',worn=null,wish=0;
 const sized=()=>{const f=FIT[pet]||FIT.fluffy;return JSON.stringify({...worn,fit:f.slice(0,4),bow:!!f[4]})};
 async function dress(id){if(plus===null)id='';if(!gl){suit=id;return true}if(id===suit){wish++;return true}const my=++wish;if(!id){suit='';worn=null;host.clothe('');fit();return true}
@@ -185,7 +190,7 @@ async function dress(id){if(plus===null)id='';if(!gl){suit=id;return true}if(id=
  suit=id;worn=o;host.clothe(sized());fit();return true}
 const high=()=>{if(!worn?.parts.cap)return tall;const f=FIT[pet]||FIT.fluffy,a=worn.parts.cap.at;return Math.max(tall,568.6-a[3]-f[1]+(a[3]-a[1])*f[2]+38)};
 const voices=lang=>once(async q=>{const r=await fetch(`${plus}voice/${lang}.json${q}`);if(!r.ok)throw Error('missing');const all=await r.json(),c=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,24000),p={};
- for(const n in all){const b=await c.decodeAudioData(Uint8Array.from(atob(all[n].sound),x=>x.charCodeAt(0)).buffer),q=[];for(let k=0;k<Math.min(2,b.numberOfChannels);k++){const f=b.getChannelData(k),t=new Int16Array(f.length);for(let i=0;i<t.length;i++)t[i]=Math.max(-1,Math.min(1,f[i]))*32767;q.push(t)}p[n]=q;delete all[n].sound}return[p,JSON.stringify(all)]});let first=null; // one after the other, so the pet keeps moving
+ for(const n in all){const b=await c.decodeAudioData(Uint8Array.from(atob(all[n].sound),x=>x.charCodeAt(0)).buffer),q=[];for(let k=0;k<Math.min(2,b.numberOfChannels);k++){const f=b.getChannelData(k),t=new Int16Array(f.length);for(let i=0;i<t.length;i++)t[i]=Math.max(-1,Math.min(1,f[i]))*32767;q.push(t)}p[n]=q;delete all[n].sound}return[p,JSON.stringify(all)]});let first=null,tongue='en'; // one after the other, so the pet keeps moving
 let looking=null; // a mood, the weather, an outfit or a surprise that is being shown
 const api={
  // k: sky, mood, way, wear or treat. back puts everything as it was
@@ -215,15 +220,18 @@ const api={
  mood(v){host.mood?.(v||'')}, // how things are at home
  stop(){mute=false;write();if(host.play)host.play('idle',sec());seen='idle'},
  tune(quiet,h24){calm=!!quiet;tune=[quiet,h24];host.tune&&host.tune(quiet,h24,sec(),T.lang!=='en')},
- async talk(v){v=/^(sounds|silent)$/.test(v)?v:'voice';if(v===talks)return;talks=v;lent=null;if(v!=='voice')mum=true;if(spoken){await api.speak(T.lang);await first}},speaks:l=>SPEAKS.includes(l),own:id=>!ALONE.includes(id), // voice, sounds, or silent: then only smoke and leaks are heard
+ async talk(v){v=/^(sounds|silent)$/.test(v)?v:'voice';if(v===talks)return;talks=v;lent=null;if(v!=='voice')mum=true;if(spoken){await api.speak(T.lang);await first}},speaks:(l,id=pet)=>!!tape(id,l),grown:id=>ALONE.includes(id),whose, // who speaks for a grown-up one: w, m, or nothing for its own
+ async talker(v){v=/^[wm]$/.test(v)?v:'';if(v===talker)return;talker=v;lent=null;if(spoken&&ALONE.includes(pet)){await api.speak(tongue)}}, // voice, sounds, or silent: then only smoke and leaks are heard
  // the voice for somebody who only tries it: the same as talk, but it is there when this ends
- lend(){const k=plus+T.lang;if(lent?.k===k)return lent.p;talks='voice';lent={k,p:api.speak(T.lang).then(()=>first)};return lent.p},
+ lend(){const k=plus+tape(pet,T.lang);if(lent?.k===k)return lent.p;talks='voice';lent={k,p:api.speak(T.lang).then(()=>first)};return lent.p},
  notes,moments:Object.keys(TUNE),
  // the voice of a language: until it is here, and if it does not come, the first one speaks
  plus(at,pets,more){opened=pets||null;if(gl&&(more||null)!==moves){moves=more||null;keep(globalThis.localStorage,"muzooMoves",moves);if(moves&&moves!==runs)coming=grow(moves).finally(()=>{coming=null})}at??=null;if(at===plus)return;plus=at;lent=null;first=null;words1='';snd={};pack={};kept.pack=kept.snd=null;if(plus===null)api.dress('');if(spoken)api.speak(T.lang)},
- async speak(lang){const my=++spoken;await api.ready;api.tune(...tune);let p={},m='';mum=talks!=='voice'||!SPEAKS.includes(lang);if(plus===null||mum){pack={};kept.pack=null;host.speak('');api.voice='';return}if(lang!=='en')try{[p,m]=await voices(lang)}catch{}
+ async speak(lang){const my=++spoken;tongue=lang;await api.ready;api.tune(...tune);let p={},m='';const grown=ALONE.includes(pet),f=tape(pet,lang);mum=talks!=='voice'||!f;const was=calmOn;calmOn=grown;if(plus===null||mum){pack={};kept.pack=null;host.speak('');api.voice='';return}
+  if(grown){pack={};kept.pack=null;const k=plus+f;try{const c=clear?.k===k?clear:{k,v:await voices(f)};if(my!==spoken)return;clear=c;pack=await voiced(c.v[0],pet);if(my!==spoken)return;host.speak(c.v[1]);api.voice=f}catch{if(my===spoken){mum=true;host.speak('');api.voice=''}}return} // an older package has none: then its sounds
+  if(lang!=='en')try{[p,m]=await voices(lang)}catch{}
   if(!m){const at=plus;first??=voices('en').then(async v=>{if(at!==plus)return;kept.snd=v[0];words1=v[1];await revoice(pet)},()=>{first=null})};
-  if(my!==spoken)return;if(m){let id;do{id=pet;const o=await voiced(p,id);if(my!==spoken)return;pack=o}while(id!==pet);kept.pack=p}else{pack={};kept.pack=null}host.speak(m);api.voice=m?lang:'en';if(!m){await first;if(my===spoken&&words1)host.speak(words1)}},voice:'en',
+  if(my!==spoken)return;if(m){let id;do{id=pet;const o=await voiced(p,id);if(my!==spoken)return;pack=o}while(id!==pet);kept.pack=p}else{pack={};kept.pack=null}host.speak(m);api.voice=m?lang:'en';if(was&&first){await first;if(kept.snd&&my===spoken){const o=await voiced(kept.snd,pet);if(my===spoken)snd=o}}if(!m){await first;if(my===spoken&&words1)host.speak(words1)}},voice:'en',
  // the whole scene. In Arabic it is the other way round: words on the right, the pet on the left
  wide(v){const [x,y,s]=v;return T.rtl?{a:[x+632*s,y,s],b:[x-568*s,y,s],words:1}:{a:v,b:v,words:1}},
  scene:()=>host.scene(),habit:n=>host.habit?host.habit(n):-1, // begins one, or tells which one it is doing

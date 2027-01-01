@@ -25,7 +25,8 @@ ASKS = {
     ),
 }
 HOME = ("at home", "zu hause", "في البيت", "en casa", "à la maison", "thuis", "(a casa|in casa)", "w domu")
-PET = ("[my] pet", "haustier", "صغيري", "mascota", "petit compagnon", "huisdier", "cucciolo", "pupilu")  # for a name the assistant does not understand
+PET = ("[my] friend", "mein freund", "رفيقي", "amigo", "mon ami", "vriend", "amico", "przyjacielu")  # for a name the assistant does not understand
+ONCE = ("[my] pet", "haustier", "صغيري", "mascota", "petit compagnon", "huisdier", "cucciolo", "pupilu")  # what it was before 0.56: who learned it can go on saying it
 O = {"ar": "[يا] "}  # what stands before a name
 
 
@@ -37,7 +38,7 @@ def plain(name: str) -> str:
 def sentences(lang: str, name: str) -> dict[str, list[str]]:
     """List what people can say, with the name first or last."""
     at = LANGS.index(lang) if lang in LANGS else 0
-    called = O.get(lang, "") + "(" + "|".join(n for n in (plain(name), PET[at]) if n) + ")"
+    called = O.get(lang, "") + "(" + "|".join(n for n in (plain(name), PET[at], ONCE[at]) if n) + ")"
     out = {what: [f"{ask[at]} {called}", f"{called} {ask[at]}"] for what, ask in ASKS.items()}
     check = ASKS["check"][at]
     out["check"] += [f"{check} {HOME[at]}", f"{check} {HOME[at]} {called}", f"{called} {check} {HOME[at]}"]

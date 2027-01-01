@@ -79,7 +79,7 @@ class Key:
     async def _ask(self, what: str, **more) -> dict:
         try:
             async with asyncio.timeout(25):
-                async with async_get_clientsession(self.hass).post(f"{plus.URL}/{what}", json={"key": self.kept.get("key"), "home": self.all.home} | more, allow_redirects=False) as r:
+                async with async_get_clientsession(self.hass).post(f"{plus.URL}/{what}", json={"key": self.kept.get("key"), "home": self.all.home, "most": plus.MOST} | more, allow_redirects=False) as r:
                     out = await r.json(content_type=None) if r.content_length is None or r.content_length < 60_000 else {}
         except (ClientError, TimeoutError, ValueError) as err:
             raise Refused("away") from err

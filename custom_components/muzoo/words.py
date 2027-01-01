@@ -137,7 +137,9 @@ Look worried|Besorgt schauen|أبدو قلقًا|Mostrar preocupación|Montrer d
 Low batteries|Leere Batterien|البطاريات الضعيفة|Baterías bajas|Piles faibles|Lege batterijen|Batterie scariche|Słabe baterie
 Lunar New Year|Mondneujahr|رأس السنة القمرية|Año Nuevo lunar|Nouvel An lunaire|Chinees Nieuwjaar|Capodanno lunare|Księżycowy Nowy Rok
 Messages between rooms|Nachrichten zwischen Räumen|رسائل بين الغرف|Mensajes entre habitaciones|Messages entre les pièces|Berichten tussen kamers|Messaggi tra le stanze|Wiadomości między pokojami
-My pet|Mein Tier|حيواني|Mi mascota|Compagnon|Mijn huisdier|Animaletto|Mój zwierzak
+My character|Figur|شخصيتي|Mi personaje|Personnage|Mijn figuur|Personaggio|Moja postać
+Mira|Mira|ميرا|Mira|Mira|Mira|Mira|Mira
+Radio|Radio|الراديو|Radio|Radio|Radio|Radio|Radio
 New Year|Neujahr|رأس السنة|Año Nuevo|Nouvel An|Nieuwjaar|Capodanno|Nowy Rok
 Nothing here yet|Hier ist noch nichts|لا شيء هنا بعد|Aquí aún no hay nada|Rien ici pour l’instant|Hier is nog niets|Qui non c’è ancora nulla|Nic tu jeszcze nie ma
 Off|Aus|متوقف|Apagado|Désactivé|Uit|Spento|Wyłączone

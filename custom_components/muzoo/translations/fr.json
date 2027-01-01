@@ -51,7 +51,7 @@
   "services": {
     "say": {
       "name": "Dire quelque chose",
-      "description": "Le compagnon affiche un message sur les écrans, avec une émotion.",
+      "description": "Le personnage affiche un message sur les écrans, avec une émotion.",
       "fields": {
         "text": {
           "name": "Texte",
@@ -63,7 +63,7 @@
         },
         "feeling": {
           "name": "Émotion",
-          "description": "Ce que ressent le compagnon."
+          "description": "Ce que ressent le personnage."
         },
         "screen": {
           "name": "Écran",
