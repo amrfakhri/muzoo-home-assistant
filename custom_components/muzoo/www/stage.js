@@ -26,16 +26,16 @@ void main(){
 const BV=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0,1);}`;
 const BF=`#version 300 es
-precision highp float;uniform sampler2D room;uniform vec2 full,size;uniform float glow,mid;uniform vec3 tint;uniform vec4 sky;out vec4 o;
+precision highp float;uniform sampler2D room;uniform vec2 full,size;uniform float glow;uniform vec4 crop;uniform vec3 tint;uniform vec4 sky;out vec4 o;
 float bayer(ivec2 q){int x=q.x&3,y=q.y&3;int m[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);return (float(m[y*4+x])+.5)/16.;}
 vec3 at(ivec2 q){return texelFetch(room,clamp(q,ivec2(0),ivec2(size)-1),0).rgb;}
-void main(){vec2 u=gl_FragCoord.xy/full;u.y=1.-u.y;u.x=clamp(u.x-mid,0.,1.);vec2 q=u*size-.5,f=fract(q);ivec2 i=ivec2(floor(q));
+void main(){vec2 u=gl_FragCoord.xy/full;u.y=1.-u.y;u=clamp(u*crop.xy+crop.zw,0.,1.);vec2 q=u*size-.5,f=fract(q);ivec2 i=ivec2(floor(q));
  vec3 c=mix(mix(at(i),at(i+ivec2(1,0)),f.x),mix(at(i+ivec2(0,1)),at(i+ivec2(1,1)),f.x),f.y);
  vec3 m=min(vec3(1),dot(c,vec3(.3,.6,.1))*1.15*tint);c=mix(mix(c,c*sky.rgb,sky.a),m,glow);
  o=vec4(floor(c*255.+bayer(ivec2(gl_FragCoord.xy)))/255.,1);}`;
 const link=(v,f)=>{const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);const u={p};return new Proxy(u,{get:(_,k)=>u[k]??=gl.getUniformLocation(p,k)})};
 const once=async(f,...a)=>{try{return await f('',...a)}catch{return f('?again='+Date.now(),...a)}}; // and once more past every cache
-const picture=src=>once(async q=>{const i=new Image();i.crossOrigin='anonymous';i.src=src+q;await i.decode();return i});
+const picture=src=>once(async q=>{const i=new Image();i.crossOrigin='anonymous';i.src=q&&/^data:/.test(src)?src:q&&src.includes('?')?src+q.replace('?','&'):src+q;await i.decode();return i});
 // The movements cut their pictures out of one sheet, each at its own places. Those of a Plus download can be older than this page: they say which sheet they mean, and the first ones say nothing.
 const SHEET=2,sheetOf=a=>a.sheet===SHEET?'core.webp':`core${a.sheet||1}.webp`;let sheet='core.webp',skin=null,cloth=null; // skin, cloth: the pet and the outfit that lie on the sheet now
 const sheets=gl&&Promise.all([picture('core.webp'),picture('room.png')]);sheets?.catch?.(()=>{});
@@ -61,10 +61,20 @@ function fit(jump){
  const w=innerWidth,h=innerHeight;dpr=Math.min(devicePixelRatio||1,Math.sqrt(4.1e6/(w*h)))*scale;
  const W=Math.round(w*dpr),H=Math.round(h*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
  const v=place(w,h),t=v.t||[v.a[0]+74*v.a[2],v.a[1]+322*v.a[2]];host.room?.(Math.min((v.b[0]+924*v.b[2]),w-v.b[0]-924*v.b[2])>=350*v.b[2]);goal=[...v.a,...v.b,v.words,(v.b[0]+art.feetX*v.b[2])/w-.725,...t];if(jump||!now)now=[...goal]}
+// ---- the wallpaper. A colour fills the screen. A scene keeps its shape: its light stays behind the character, and its ground under the feet
+let paper={id:''},pinned=0;
+const SCENERY=['night','hills','dunes','sea','aurora','city'],WALLS=['','blue','plum','berry','clay','stone',...SCENERY];
+function framed(){const own=paper.id==='mine';if(!own&&!SCENERY.includes(paper.id))return[1,1,-now[7],0];
+ const w=cv.width/dpr,h=cv.height/dpr,a=w/h;if(own){const r=paper.w/paper.h,x=Math.min(1,a/r),y=Math.min(1,r/a);return[x,y,(1-x)/2,(1-y)*.4]} // the middle of a photo, a little above it
+ const x=Math.min(1,a/1.6),y=Math.min(1,1.6/a),at=.725+now[7],feet=(now[4]+art.feetY*now[5])/h;
+ return[x,y,Math.min(1-x,Math.max(0,.725-at*x)),Math.min(.3,Math.max(0,.9-feet*y))]}
+async function hang(id,src=''){id=WALLS.includes(id)||id==='mine'&&src?id:'';if(id!=='mine')src='';const my=++pinned;if(id===paper.id&&src===paper.src)return true;
+ let i;try{i=await picture(src||(id?`wall/${id}.webp`:'room.png'))}catch{return false} // then the last one stays
+ if(my!==pinned)return true;paper={id,src,w:i.width,h:i.height};if(gl&&room)room=tex(room,i,false);else if(!gl)cv.style.background=`#17494a url("${i.src}") 50% 100%/cover`;host.walled?.(id);return true}
 function draw(n,dt=0){
  if(!gl)return;const sky=air?.room(dt,calm)||[1,1,1,0];
  gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);gl.useProgram(Q.p);gl.bindVertexArray(none);gl.bindTexture(gl.TEXTURE_2D,room);
- gl.uniform2f(Q.full,cv.width,cv.height);gl.uniform2f(Q.size,art.roomW,art.roomH);gl.uniform1f(Q.glow,Hd[1]);gl.uniform1f(Q.mid,now[7]);gl.uniform3f(Q.tint,Hd[2],Hd[3],Hd[4]);gl.uniform4f(Q.sky,...sky);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.uniform2f(Q.full,cv.width,cv.height);gl.uniform2f(Q.size,paper.w||art.roomW,paper.h||art.roomH);gl.uniform1f(Q.glow,Hd[1]);gl.uniform4f(Q.crop,...framed());gl.uniform3f(Q.tint,Hd[2],Hd[3],Hd[4]);gl.uniform4f(Q.sky,...sky);gl.drawArrays(gl.TRIANGLES,0,3);
  if(air&&sky[3]>0){const w=cv.width/dpr,h=cv.height/dpr,[x,y,s]=now;air.draw(w,h,now[6]>.5?[x+70*s,y+186*s,x+596*s,y+346*s]:[-9e3,0,-9e3,0],now[4]+694*now[5],now[3]+924*now[5]<w*.45,calm)}
  gl.enable(gl.BLEND);gl.useProgram(P.p);gl.bindVertexArray(vao);gl.bindTexture(gl.TEXTURE_2D,art.t);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,F,0,n*N);
  gl.uniform2f(P.full,cv.width,cv.height);gl.uniform2f(P.art1,1/art.w,1/art.h);gl.uniform1f(P.px,1/(now[5]*dpr));gl.uniform1f(P.show,now[6]);gl.uniform1f(P.turn,T.rtl?288:0); // in Arabic an alert's own thing stands over the right end of the words
@@ -217,6 +227,7 @@ const api={
   if(!knows(n)){const o={head,detail,bare,quiet,tune,voice},my=++late;if(coming){coming.then(()=>{if(my===late&&host.scene()==='idle')api.play(n,o)});return}if(/^(game|copy|hearts|freeze)$/.test(n))return;head=head||(HEADS[n]?T(HEADS[n]):'');n='hello'}else late++; // a scene of Plus: wait for it, or say the words with a wave
   api.wake();mute=quiet;host.way?.(!!T.rtl);seen=n;const w=own(n,head,detail);write(w);if(/^(game|copy|hearts|freeze)$/.test(n)){write();host.play(n,sec(),' ','','1');return}host.play(n,sec(),w?' ':head,w?'':detail,bare?'1':'',voice);if(!bare)bring(n);const older=voice&&!host.tell; // the movements of an older download know no other words: then the page itself says them
   if(tune&&(!voice||older)&&!mute&&talks!=='silent'&&ac?.state==='running'&&TUNE[tune])node=notes(ac,gain,pet,tune);else if(older&&!mute)say(voice)},
+ async wall(id,src){await api.ready;return hang(id||'',src||'')},papers:WALLS,wall1:()=>paper.id,
  sky(v){host.sky?.(v||'')}, // what the weather outside is like
  air(v,dark){outside=[v||'',!!dark];breeze()}, // and how it looks behind the clock
  mood(v){host.mood?.(v||'')}, // how things are at home

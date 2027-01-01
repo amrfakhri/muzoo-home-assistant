@@ -16,7 +16,7 @@ from homeassistant.helpers import instance_id
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 
-from . import plus
+from . import photo, plus
 from .const import DOMAIN, FILES
 
 LOG = logging.getLogger(__name__)
@@ -410,6 +410,8 @@ class PlusFiles(HomeAssistantView):
     async def get(self, request, place: str, name: str):
         muzoo = request.app["hass"].data.get(DOMAIN)
         licence = muzoo and muzoo.licence
+        if licence and name == photo.NAME and licence.at == f"{FILES}/plus/{place}/" and muzoo.photo:
+            return web.Response(body=muzoo.photo, content_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"})
         if licence and name in ("engine.bin", "engine.wasm"):
             files = licence.places().get(f"{FILES}/plus/{place}/", {})
             data = await request.app["hass"].async_add_executor_job(plus.moves, files, name == "engine.wasm")

@@ -158,6 +158,7 @@ class Show:
         self.skies = False  # it can show any weather, to try it out: since 0.12
         self.looks = False  # and everything else there is to look at: since 0.14
         self.hints = False  # it dresses by itself, and shows how to play with it: since 0.15
+        self.walls = False  # it can change its wallpaper: since 0.19
         self.grown = False  # it knows the grown-up characters: since 0.17
         self.sky: str | None = None  # the weather it showed last,
         self.skied = 0.0  # and when
@@ -182,6 +183,8 @@ class Show:
         """What this screen needs to know, all of it short."""
         now = self.muzoo.public(self.screen)
         out = {k: now[k] for k in ("lang", "pet", "talk", "vol", "quiet", "mood")} | {"on": bool(now["on"] and now["done"]), "name": str(now["name"])[:40], "cap": bool(now["cap"]), "h24": bool(now["h24"]), "card": now["look"] != "full" and not self.face}  # never over its own clock
+        if self.walls and now["wall"]:
+            out["wall"] = now["wall"] + ("-" + self.muzoo.photo_mark if now["wall"] == "mine" else "")
         if now["pet"] in settings.GROWN:
             if self.grown:
                 out["whose"] = now["talker"] or settings.GROWN[now["pet"]]
@@ -229,7 +232,7 @@ class Show:
                 now_ = tuple(int(n) for n in re.findall(r"\d+", str(said.get("version", "")))[:2])
                 self.skies, self.looks = now_ >= (0, 12), now_ >= (0, 14)
                 self.tunes, self.hints = now_ >= (0, 13), now_ >= (0, 15)
-                self.grown = now_ >= (0, 17)
+                self.grown, self.walls = now_ >= (0, 17), now_ >= (0, 19)
             except (HomeAssistantError, TimeoutError, ValueError, KeyError, TypeError) as err:
                 LOG.debug("%s shows no character: %s", self.service, err)
                 self.leave()

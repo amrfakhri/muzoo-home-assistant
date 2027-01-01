@@ -96,7 +96,7 @@ addEventListener('resize',put);
 addEventListener('pointerdown',e=>{if(mode!=='idle'||e.target!==$('c'))return; // beside Muzoo: back to the dashboard
  const w=innerWidth,h=innerHeight,p=w<h*1.05?Math.min(w/600,(h-150)*.54/480):Math.min(w/1280,h/800),x=w<h*1.05?w/2:(w-1280*p)/2+(T.rtl?356:FX)*p,y=(w<h*1.05?h-150:(h-800*p)/2+FY*p)-250*p;
  if(Math.hypot(e.clientX-x,e.clientY-y)>310*p){e.stopPropagation();host.leave?.()}},true);
-const see=()=>{$('c').style.opacity=1},wear=s=>{$('c').setAttribute('aria-label',s.name||T('Your home character'));{const v=()=>{had.pet=1;step();if(!W)see()};Stage.pet(s.pet||'fluffy').then(v,v)}if(!now?.look)Stage.dress(Season.of(s,s.day).suit)}; // it is seen once it looks like the one you chose
+const see=()=>{$('c').style.opacity=1},wear=s=>{$('c').setAttribute('aria-label',s.name||T('Your home character'));{const v=()=>{had.pet=1;step();if(!W)see()};Promise.all([Stage.pet(s.pet||'fluffy'),Stage.wall?.(s.wall,s.photo)]).then(v,v)}if(!now?.look)Stage.dress(Season.of(s,s.day).suit)}; // it is seen once it looks like the one you chose
 // the first time on a screen it moves in: the whole screen shows how far it is. Later only a shadow fills where the pet is
 let W=null,had={home:0,pet:0,voice:0},born=false;const den=s=>(['fluffy','astronaut','cat','puppy'].includes(s.pet)?'':s.own?.[s.pet]??(s.plus||''))+`pet/${s.pet}_glad.webp`;
 const step=()=>{const p=Math.round(55*had.home+20*had.pet+25*had.voice);W?.to(p)};

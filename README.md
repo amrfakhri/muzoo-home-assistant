@@ -32,7 +32,7 @@ It works on tablets, phones, computers, TVs with the Home Assistant app, Nest Hu
 
 Four characters (an astronaut, Fluffy, a cat and a puppy) and alerts for doors, batteries, smoke, leaks, laundry, robots, rain, fresh air and the fridge. No account and no advertising.
 
-Plus is optional. You pay once, and it adds eighteen more characters (among them Mira, a detective, a suit of armour and an old radio), voices, games and reminders. You can [try it free for seven days](https://www.lammahlabs.com/muzoo/plus), without a card.
+Plus is optional. You pay once, and it adds eighteen more characters (among them Mira, a detective, a suit of armour and an old radio), voices, more wallpapers, games, reminders and a kids’ corner. The song there, “Hop Hop Hop”, is by Little Kino. You can [try it free for seven days](https://www.lammahlabs.com/muzoo/plus), without a card.
 
 Muzoo does not replace a smoke or water alarm.
 
@@ -45,10 +45,11 @@ Muzoo does not replace a smoke or water alarm.
 | How does it look for a new version? | `update.py` |
 | What is sent for Plus? | `licence.py` |
 | Which devices does it look at? | `discover.py` |
+| What does the animation engine do? | the folder `engine` |
 
-These files are in `custom_components/muzoo`. The folder `app` has the source of the small app that the easy way uses: it copies Muzoo into your Home Assistant and restarts it once.
+The Python files are in `custom_components/muzoo`. The folder `app` has the source of the small app that the easy way uses: it copies Muzoo into your Home Assistant and restarts it once.
 
-The pages, pictures and sounds of the free version are here in their finished form. What you don't find here: how the animations are made, the parts of Plus, the add-on for the Echo Show, the phone app and our key service.
+The folder `engine` has the source of the animation engine and how to build it, so you can check all the code of the free version. Its built files are `home.wasm` and `home.bin` in `custom_components/muzoo/www`. What you don't find here: Plus with its kids’ corner, the add-on for the Echo Show, the phone app and our key service.
 
 ## Something is wrong, or you have an idea?
 

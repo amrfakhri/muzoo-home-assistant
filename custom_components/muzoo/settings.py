@@ -14,9 +14,12 @@ PETS = {"fluffy": "Muzoo", "astronaut": "Nova", "cat": "Mimi", "puppy": "Biscuit
 GROWN = {"astronaut": "w", "mira": "w", "radio": "m", "detective": "m", "stones": "w", "armour": "m", "cactus": "w", "espresso": "m"}  # they speak like people: whose voice it is when nobody chose one
 CLEAR = ("en", "ar")  # the languages these voices speak
 FREE = ("fluffy", "astronaut", "cat", "puppy")  # the others come with the Plus package
+WALLS = ("blue", "plum", "berry", "clay", "stone", "night", "hills")  # the wallpapers, and empty for the green one. The same list is in setup.js
+WALLS_PLUS = ("dunes", "sea", "aurora", "city")  # these come with Plus
 START = {
     "lang": "",  # empty until the setup has asked: English
     "pet": "fluffy",
+    "wall": "",  # the wallpaper behind the character
     "petName": "",  # what people call it, empty for the first name
     "done": False,  # the setup was finished once
     "on": {},  # device: watched or not, where it differs from the suggestion
@@ -173,6 +176,8 @@ def clean(patch: dict) -> dict:
             value = value if isinstance(value, str) and len(value) <= 255 else None
         elif key == "look":
             value = value if value in ("card", "float", "full") else None
+        elif key == "wall":
+            value = value if value in ("", *WALLS, *WALLS_PLUS, "mine") else None
         elif key == "talker":
             value = value if value in ("", "w", "m") else None
         elif key == "talk":
@@ -201,6 +206,12 @@ def gets(settings: dict, phone: str, kind: str) -> bool:
     if not settings["phones"].get(phone):
         return False
     return bool(settings["phoneOwn"].get(f"{phone}|{kind}", settings["phoneLoud"] if kind == "loud" else settings["phoneFor"].get(kind, 0)))
+
+
+def wall_of(settings: dict, plus: bool, photo: str = "") -> str:
+    """Give the wallpaper for the screens. One of Plus waits while there is no Plus, and "mine" needs a picture."""
+    wall = settings["wall"]
+    return "" if wall == "mine" and not photo or wall in (*WALLS_PLUS, "mine") and not plus else wall
 
 
 def voice_of(pet: str, lang: str, talker: str) -> str:
@@ -261,10 +272,10 @@ def facts(change: dict) -> dict:
     return good | {k: int(change[k]) for k in ("warm", "air") if _flag(change.get(k))}
 
 
-def playtime(screen: dict, clock: str) -> dict:
-    """Tell a screen whether it belongs to the children, and whether they may play now."""
+def playtime(screen: dict, clock: str, corner: bool) -> dict:
+    """Tell a screen whether it belongs to the children, and whether they may play now. The kids' corner comes with Plus."""
     mine = KID | {k: v for k, v in screen.items() if k in KID}
-    if not mine["kid"] or not screen.get("on"):
+    if not corner or not mine["kid"] or not screen.get("on"):
         return {"kid": False, "play": True, "again": "", "mins": 0}
     start, end = mine["kidFrom"], mine["kidTo"]
     now = start == end or during(start, end, clock)
