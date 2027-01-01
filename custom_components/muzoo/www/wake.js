@@ -1,7 +1,7 @@
 'use strict';
 // The pet is its own progress: a sleeping shadow that fills with colour as its parts really arrive, then opens its eyes.
 const Wake=(()=>{
-const TALL={fluffy:430,cat:406,puppy:342,bunny:513,panda:397,dino:401,robot:439,lantern:461,jelly:389,dragon:421,fox:421,owl:421,crane:405,shadow:493}; // how high each one stands in its picture of 640
+const TALL={fluffy:430,astronaut:429,cat:406,puppy:342,bunny:513,panda:397,dino:401,robot:439,lantern:461,jelly:389,dragon:421,fox:421,owl:421,crane:405,shadow:493}; // how high each one stands in its picture of 640
 const STEPS=[[0,'I’m moving in…'],[55,'Stretching my arms and legs…'],[75,'Trying my voice…'],[92,'Opening my eyes…']];
 const PAW='<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="26" rx="10" ry="8.5"/><ellipse cx="7.5" cy="17" rx="3.8" ry="5"/><ellipse cx="15.5" cy="9.5" rx="3.9" ry="5.2"/><ellipse cx="24.5" cy="9.5" rx="3.9" ry="5.2"/><ellipse cx="32.5" cy="17" rx="3.8" ry="5"/></svg>';
 let styled=false;

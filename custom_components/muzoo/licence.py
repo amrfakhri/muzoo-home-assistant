@@ -312,11 +312,29 @@ class Licence:
             for k in due:
                 k.again = now + HOUR
             self.hass.async_create_background_task(self.check(due), "Pet: Plus")
+        if not self.one.locked() and self.trial and now >= self.trial.again:  # the free days get a newer package too
+            self.trial.again = now + HOUR
+            self.hass.async_create_background_task(self.renew(), "Pet: newer free days")
 
     async def _tidy(self) -> None:
         async with self.one:
             if not self.gone:
                 await self._save()
+
+    async def renew(self) -> None:
+        """Ask for the free days again. They end on the same day, but what they open may be newer."""
+        async with self.one:
+            if self.gone or not (self.trial and self.trial.on):
+                return
+            before = self.trial.allowed["version"]
+            try:
+                await self.trial._take(await self.trial._ask("try"))
+            except (Refused, plus.NotPlus, OSError, KeyError):
+                return  # what is here stays until its day
+            await self._save()
+            new = self.trial.allowed["version"] != before
+        if new:
+            self.muzoo.plus_changed()
 
     async def check(self, due: list[Key]) -> None:
         async with self.one:

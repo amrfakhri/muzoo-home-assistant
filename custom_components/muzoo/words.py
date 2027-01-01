@@ -147,6 +147,7 @@ On this screen|Auf diesem Bildschirm|على هذه الشاشة|En esta pantalla
 On your phone, open Home Assistant and then Muzoo.|Öffne am Handy Home Assistant und dann Muzoo.|افتح Home Assistant على هاتفك، ثم Muzoo.|En el móvil, abre Home Assistant y luego Muzoo.|Sur ton téléphone, ouvre Home Assistant, puis Muzoo.|Open op je telefoon Home Assistant en dan Muzoo.|Sul telefono apri Home Assistant e poi Muzoo.|W telefonie otwórz Home Assistant, potem Muzoo.
 Owl|Eule|بومة|Búho|Hibou|Uil|Gufo|Sowa
 Panda|Panda|باندا|Panda|Panda|Panda|Panda|Panda
+Astronaut|Astronaut|رائد الفضاء|Astronauta|Astronaute|Astronaut|Astronauta|Astronauta
 Paper crane|Papierkranich|كركي ورقي|Grulla de papel|Grue en papier|Papieren kraanvogel|Gru di carta|Papierowy żuraw
 Point your phone’s camera here to open all my settings.|Halte die Handykamera hierhin, dann öffnen sich alle Einstellungen.|وجّه كاميرا هاتفك إلى هنا لفتح كل إعداداتي.|Apunta aquí con la cámara del móvil para abrir todos mis ajustes.|Vise ce code avec ton téléphone pour ouvrir tous mes réglages.|Richt de camera van je telefoon hierop om al mijn instellingen te openen.|Inquadra il codice con il telefono per aprire tutte le mie impostazioni.|Skieruj tu aparat telefonu, aby otworzyć wszystkie ustawienia.
 Prayer times|Gebetszeiten|مواقيت الصلاة|Horas de oración|Heures de prière|Gebedstijden|Orari di preghiera|Godziny modlitw

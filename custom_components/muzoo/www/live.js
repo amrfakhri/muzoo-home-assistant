@@ -98,7 +98,7 @@ addEventListener('pointerdown',e=>{if(mode!=='idle'||e.target!==$('c'))return; /
  if(Math.hypot(e.clientX-x,e.clientY-y)>310*p){e.stopPropagation();host.leave?.()}},true);
 const see=()=>{$('c').style.opacity=1},wear=s=>{$('c').setAttribute('aria-label',s.name||T('Your home pet'));{const v=()=>{had.pet=1;step();if(!W)see()};Stage.pet(s.pet||'fluffy').then(v,v)}if(!now?.look)Stage.dress(Season.of(s,s.day).suit)}; // it is seen once it looks like the one you chose
 // the first time on a screen it moves in: the whole screen shows how far it is. Later only a shadow fills where the pet is
-let W=null,had={home:0,pet:0,voice:0},born=false;const den=s=>(['fluffy','cat','puppy'].includes(s.pet)?'':s.own?.[s.pet]??(s.plus||''))+`pet/${s.pet}_glad.webp`;
+let W=null,had={home:0,pet:0,voice:0},born=false;const den=s=>(['fluffy','astronaut','cat','puppy'].includes(s.pet)?'':s.own?.[s.pet]??(s.plus||''))+`pet/${s.pet}_glad.webp`;
 const step=()=>{const p=Math.round(55*had.home+20*had.pet+25*had.voice);W?.to(p)};
 const small=(w,h)=>{const s=Math.min(w/600,h/600)*Math.min(1,392/({bunny:513,robot:439,cat:406}[st.pet]||392));return[w/2-320*s,h/2+262*s-610*s,s]};
 const wake=(s,big)=>{W=Wake.show({pet:s.pet,src:den(s),big,calm:s.calm,place:big?bed:small,step:p=>{if(mode==='wake')host.step?.(Math.min(99,p))}});step();

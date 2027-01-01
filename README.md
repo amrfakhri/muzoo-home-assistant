@@ -1,8 +1,8 @@
-# Muzoo, the House Pet
+# Muzoo
 
 ![Muzoo on a screen: a blue fluffy pet looks worried and says that the front door is still open](https://raw.githubusercontent.com/amrfakhri/muzoo-home-assistant/main/docs/muzoo.jpg)
 
-A little pet for your smart home. It lives on the screens you already have, and tells you when a door is left open, a battery is low or the laundry is done.
+A little character for your smart home. It lives on the screens you already have, and tells you when a door is left open, a battery is low or the laundry is done.
 
 For Home Assistant 2026.12 or newer. In English, German, Arabic, Spanish, French, Dutch, Italian and Polish.
 
@@ -24,15 +24,15 @@ Did you already install Muzoo from our website? Then you have the same version, 
 
 ## Put it on a screen
 
-Open Home Assistant on the screen you want, then open **Muzoo** there. The screen shows up in the list under **Screens**. Switch it on, and your pet moves in.
+Open Home Assistant on the screen you want, then open **Muzoo** there. The screen shows up in the list under **Screens**. Switch it on, and your character moves in.
 
 It works on tablets, phones, computers, TVs with the Home Assistant app, Nest Hub and Chromecast, and on an Echo Show with TECHO5. The [help page](https://www.lammahlabs.com/muzoo/help) has the steps for each one.
 
 ## What is free
 
-Three pets (Fluffy, a cat and a puppy) and alerts for doors, batteries, smoke, leaks, laundry, robots, rain, fresh air and the fridge. No account and no advertising.
+Four characters (an astronaut, Fluffy, a cat and a puppy) and alerts for doors, batteries, smoke, leaks, laundry, robots, rain, fresh air and the fridge. No account and no advertising.
 
-Plus is optional. You pay once, and it adds more pets, voices, games and reminders. You can [try it free for seven days](https://www.lammahlabs.com/muzoo/plus), without a card.
+Plus is optional. You pay once, and it adds eleven more characters, voices, games and reminders. You can [try it free for seven days](https://www.lammahlabs.com/muzoo/plus), without a card.
 
 Muzoo does not replace a smoke or water alarm.
 

@@ -92,10 +92,13 @@ const SOUND={fluffy:[523.25,'sine',[[1,1],[2,.25]],1,1,6e3,1,0,0,.27],cat:[587.3
  jelly:[698.46,'sine',[[1,1],[2,.12]],.72,1.16,5200,.7,7,14,.3],dragon:[329.63,'triangle',[[1,1],[2,.3],[3,.12]],.9,1,1700,.9,0,0,.36],
  fox:[293.66,'triangle',[[1,1],[2,.18],[4,.06]],.94,1.04,2100,1,0,0,.35],owl:[246.94,'sine',[[1,1],[2,.22],[3,.05]],1.05,.92,1500,1.1,5,7,.27],
  crane:[554.37,'triangle',[[1,1],[2,.12],[3.98,.3]],1.05,1,5200,.65,0,0,.36],
+ astronaut:[440,'sine',[[1,1],[2,.1],[4,.05]],1,1,3600,.9,0,0,.3], // one clear, calm tone
  shadow:[369.99,'sine',[[1,1],[1.5,.22],[2.99,.14]],.8,1.1,3200,1.15,4.5,10,.32]};
 const LOUD=/^(smoke|leak|gas)$/,ALARM=[0,.9,1.8].flatMap(d=>[[988,d],[1318.5,d+.16],[988,d+.32]]);
 // ---- every pet has a voice of its own: how high it is, and whether it hums like a machine. All are made from the same recordings, with the same length, so the mouth still fits.
 const VOICE={fluffy:[1],cat:[1.14],puppy:[.87],bunny:[1.3],panda:[.79],dino:[.68],robot:[.95,1],lantern:[.92],jelly:[1.22],dragon:[.74],fox:[.83],owl:[.71],crane:[1.07],shadow:[1.035]};
+const ALONE=['astronaut']; // who does not speak with these recordings: until its own voices are here, it has its sounds
+const quietOne=()=>ALONE.includes(pet);
 // shape changes the voice in v (24 kHz) and keeps its length: read faster or slower, then put together again from pieces that fit each other
 function shape(v,up,hum){const N=v.length;if(up!==1){const M=Math.floor(N/up),x=new Float32Array(M+1200),H=360,W=720,S=216,o=new Float32Array(N+W),near=j=>j>=0&&j<x.length?x[j]:0;
   for(let i=0;i<M;i++){const a=i*up,j=a|0,f=a-j,q=v[j-1]||0,r=v[j]||0,s=v[j+1]||0,t=v[j+2]||0;x[i]=r+.5*f*(s-q+f*(2*q-5*r+4*s-t+f*(3*(r-s)+t-q)))}
@@ -112,7 +115,7 @@ function voiced(raw,id){const [up,hum]=VOICE[id]||[1],c=new (window.OfflineAudio
    maker.onmessage=e=>{const f=jobs.get(e.data.k);jobs.delete(e.data.k);f?.(e.data.o)};maker.onerror=()=>{for(const f of jobs.values())f(null);jobs.clear();maker=null}}
   const k=++jobN;jobs.set(k,o=>end(o?mix(o):plain()));maker.postMessage({k,up,hum,raw:Object.fromEntries(Object.entries(raw).map(([n,r])=>[n,r[0]]))})}catch{end(plain())}})}
 const kept={pack:null,snd:null};
-async function revoice(id){for(const w of ['pack','snd']){const raw=kept[w];if(!raw)continue;const p=await voiced(raw,id);if(pet!==id||kept[w]!==raw)return;if(w==='pack')pack=p;else snd=p}}
+async function revoice(id){if(ALONE.includes(id))return;for(const w of ['pack','snd']){const raw=kept[w];if(!raw)continue;const p=await voiced(raw,id);if(pet!==id||kept[w]!==raw)return;if(w==='pack')pack=p;else snd=p}}
 // notes plays one melody and returns how to stop it
 function notes(c,out,id,n){const t=c.currentTime+.05,bus=c.createGain();bus.connect(out);const stop=()=>{try{bus.gain.cancelScheduledValues(0);bus.gain.setTargetAtTime(0,c.currentTime,.015);setTimeout(()=>bus.disconnect(),200)}catch{}};
  const one=(to,wave,f0,f1,at,len,v,rate,deep)=>{const o=c.createOscillator(),g=c.createGain();o.type=wave;o.frequency.setValueAtTime(f0,at);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,at+len*.6);let w;if(rate){w=c.createOscillator();const k=c.createGain();w.frequency.value=rate;k.gain.value=deep;w.connect(k);k.connect(o.frequency);w.start(at);w.stop(at+len+.05)}
@@ -121,7 +124,7 @@ function notes(c,out,id,n){const t=c.currentTime+.05,bus=c.createGain();bus.conn
  const [root,wave,parts,from,to,cut,long,rate,deep,loud]=SOUND[id]||SOUND.fluffy,low=c.createBiquadFilter();low.frequency.value=cut;low.connect(bus);
  for(const[h,at,len]of TUNE[n]||[])for(const[k,v]of parts){const f=root*2**(h/12)*k;one(low,wave,f*from,f*to,t+at,Math.max(.12,len*long),v*loud,rate,deep*f/root)}
  return{stop}}
-function say(n){if(node){try{node.stop()}catch{}node=null}if(talks==='silent'&&!LOUD.test(n))return;const b=mum?null:pack[n]||snd[n];if(!b&&ac&&!mute&&(SOFT.includes(n)||LOUD.test(n)||(plus===null||mum)&&TUNE[n])){if(ac.state==='running')node=notes(ac,gain,pet,n);return}if(!ac||!b||mute)return;node=ac.createBufferSource();node.buffer=b;node.connect(gain);node.start();if(ac.state!=='running'){const n=node;setTimeout(()=>{if(ac.state!=='running')try{n.stop()}catch{}},600)}} // not allowed to speak yet: stay silent instead of speaking late
+function say(n){if(node){try{node.stop()}catch{}node=null}if(talks==='silent'&&!LOUD.test(n))return;const b=mum||quietOne()?null:pack[n]||snd[n];if(!b&&ac&&!mute&&(SOFT.includes(n)||LOUD.test(n)||(plus===null||mum||quietOne())&&TUNE[n])){if(ac.state==='running')node=notes(ac,gain,pet,n);return}if(!ac||!b||mute)return;node=ac.createBufferSource();node.buffer=b;node.connect(gain);node.start();if(ac.state!=='running'){const n=node;setTimeout(()=>{if(ac.state!=='running')try{n.stop()}catch{}},600)}} // not allowed to speak yet: stay silent instead of speaking late
 const tone=k=>{if(!ac||mute||talks==='silent'||ac.state!=='running')return;const t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=k>1?523.3*2**([0,2,4,7,9,12,14,16][k-2]/12):k?784:523.3;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.2,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+.42);o.connect(g);g.connect(gain);o.start(t);o.stop(t+.45)}; // a low and a high one for its hands
 const lag=()=>ac?Math.min(.3,ac.outputLatency||ac.baseLatency||0):0,sec=()=>performance.now()/1000;
 let pack={},spoken=0,tune=[false,false];
@@ -134,7 +137,7 @@ const box=document.createElement('div');box.id='words';box.hidden=true;document.
 const drawn=/^[\x20-\x7e·€£’–é]*$/; // the letters there are pictures of
 let hearts=0;const GAME={hide:'Watch the heart!',guess:'Which hand?',win:'You found it!',miss:'The other hand!',watch:'Watch my hands!',repeat:'Your turn!',right:'Just like me!',wrong:'Not quite!',champ:'You win!',lost:'I win!',catch:'Catch the hearts!',caught:'You caught {0}!',groove:'Dance with me!',quick:'You got me!',late:'Too slow!',early:'I was still dancing!'}; // a small game, in the pet's own movements
 const turnWords=s=>{const [r,w]=host.score();if(s==='catch')return[T(GAME[s]),T('Hearts: {0}',w)];if(s==='caught'){const old=+keep(globalThis.localStorage,'muzooHearts')||0;if(w>old)keep(globalThis.localStorage,'muzooHearts',w);return[w?T(GAME[s],w):T('Let’s try again!'),w>old?T('A new record!'):T('Your record: {0}',old)]}if(s==='groove')return[T(GAME[s]),T('Tap when I stop!')];return[T(GAME[s]),/hide|watch/.test(s)?T('Round {0} of 3',r):s==='guess'?T('Tap a hand'):s==='repeat'?T('Tap them in the same order'):T('You {0} · Me {1}',w,r-w)]};
-const own=(n,head,detail)=>{const h=head||(HEADS[n]?T(HEADS[n]):'');return !gl||T.lang!=='en'||!drawn.test(h+detail)?[h,T.rtl?detail.replace(/, /g,'، '):detail]:null};
+const own=(n,head,detail)=>{const c=!head&&quietOne()&&CALM[n],h=c?T(c):head||(HEADS[n]?T(HEADS[n]):'');return c||!gl||T.lang!=='en'||!drawn.test(h+detail)?[h,T.rtl?detail.replace(/, /g,'، '):detail]:null};
 function write(w){box.hidden=!w;box.className='';if(!w)return;box.lang=T.lang;box.dir=T.rtl?'rtl':'ltr';let n=0;
  box.replaceChildren(...w.filter(Boolean).map(t=>{const p=document.createElement('p');let to=p; // inside Arabic, the words of a Latin name stay in their own order
   t.split(/[^\S\u00a0]+/).forEach((x,k)=>{const i=document.createElement('i');i.textContent=x;i.style.setProperty('--n',n++);p.append(k&&to===p?' ':'');
@@ -160,7 +163,7 @@ addEventListener('keydown',e=>{if(host.scene?.()==='catch'&&/^Arrow(Left|Right)$
  if(/^(guess|repeat|groove)$/.test(host.scene?.())&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();host.touch('down',924+(e.key==='ArrowLeft'?-250:250),480,sec());host.touch('up',0,0,sec())}});
 cv.addEventListener('contextmenu',e=>e.preventDefault());addEventListener('resize',()=>now&&fit(true));
 let yes,no;// ---- the pets: other pictures on the same bones, so every movement stays the same
-const FREE=['fluffy','cat','puppy'],den=id=>(FREE.includes(id)?'':opened?.[id]??(plus||''))+'pet/'+id; // the other pets come with a key
+const FREE=['fluffy','astronaut','cat','puppy'],den=id=>(FREE.includes(id)?'':opened?.[id]??(plus||''))+'pet/'+id; // the other pets come with a key
 let pet='fluffy',tall=370,asked=0;
 function onto(x,w,i){const c=document.createElement('canvas');c.width=w;c.height=776;c.getContext('2d').drawImage(i,0,0); // clears what was there before
  gl.bindTexture(gl.TEXTURE_2D,art.t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.texSubImage2D(gl.TEXTURE_2D,0,x,0,gl.RGBA,gl.UNSIGNED_BYTE,c);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D)}
@@ -172,7 +175,7 @@ async function wear(id){if(!gl)return plain(id); // the page keeps the old one u
  host.wear(text);pet=id;tall=o.tall;if(suit)host.clothe(sized());fit();await Promise.race([revoice(id),new Promise(r=>setTimeout(r,900))]);return true}
 // ---- the clothes of a season, in the same way
 // how a hat sits on each pet: aside, up, size, turn, and whether there is room for a bow tie
-const FIT={fluffy:[0,0,1,0,1],cat:[0,0,1,0,0],puppy:[0,0,1,0,0],bunny:[0,0,1,0,0],panda:[0,0,1,0,1],dino:[0,0,1,0,1],robot:[0,0,1,0,1],lantern:[0,-30,1,0,0],jelly:[0,14,.82,0,0],dragon:[0,0,1,0,0],fox:[0,-50,.74,0,0],owl:[0,-60,.84,0,0],crane:[0,-86,.46,0,0],shadow:[-16,18,.86,-.05,0]};
+const FIT={fluffy:[0,0,1,0,1],cat:[0,0,1,0,0],puppy:[0,0,1,0,0],bunny:[0,0,1,0,0],panda:[0,0,1,0,1],dino:[0,0,1,0,1],robot:[0,0,1,0,1],lantern:[0,-30,1,0,0],jelly:[0,14,.82,0,0],dragon:[0,0,1,0,0],fox:[0,-50,.74,0,0],owl:[0,-60,.84,0,0],crane:[0,-86,.46,0,0],shadow:[-16,18,.86,-.05,0],astronaut:[0,0,1,0,0]};
 let suit='',worn=null,wish=0;
 const sized=()=>{const f=FIT[pet]||FIT.fluffy;return JSON.stringify({...worn,fit:f.slice(0,4),bow:!!f[4]})};
 async function dress(id){if(plus===null)id='';if(!gl){suit=id;return true}if(id===suit){wish++;return true}const my=++wish;if(!id){suit='';worn=null;host.clothe('');fit();return true}
@@ -203,16 +206,16 @@ const api={
  wake(){ // sound needs a first touch
   if(ac){if(ac.state!=='running')ac.resume();return}if(!art||!(window.AudioContext||window.webkitAudioContext))return;ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();gain=ac.createGain();gain.gain.value=volume;gain.connect(ac.destination)},
  volume(v){volume=v;if(gain)gain.gain.value=v},
- play(n,{head='',detail='',bare=false,quiet=false,tune='',voice=''}={}){if(!host.play)return;
+ play(n,{head='',detail='',bare=false,quiet=false,tune='',voice=''}={}){if(!host.play)return;if(/^(morning|suhoor|eid)$/.test(n))n='hello'; // these three have no pictures here
   if(!knows(n)){const o={head,detail,bare,quiet,tune,voice},my=++late;if(coming){coming.then(()=>{if(my===late&&host.scene()==='idle')api.play(n,o)});return}if(/^(game|copy|hearts|freeze)$/.test(n))return;head=head||(HEADS[n]?T(HEADS[n]):'');n='hello'}else late++; // a scene of Plus: wait for it, or say the words with a wave
-  api.wake();mute=quiet;seen=n;const w=own(n,head,detail);write(w);if(/^(game|copy|hearts|freeze)$/.test(n)){write();host.play(n,sec(),' ','','1');return}host.play(n,sec(),w?' ':head,w?'':detail,bare?'1':'',voice);if(!bare)bring(n);const older=voice&&!host.tell; // the movements of an older download know no other words: then the page itself says them
+  api.wake();mute=quiet;host.way?.(!!T.rtl);seen=n;const w=own(n,head,detail);write(w);if(/^(game|copy|hearts|freeze)$/.test(n)){write();host.play(n,sec(),' ','','1');return}host.play(n,sec(),w?' ':head,w?'':detail,bare?'1':'',voice);if(!bare)bring(n);const older=voice&&!host.tell; // the movements of an older download know no other words: then the page itself says them
   if(tune&&(!voice||older)&&!mute&&talks!=='silent'&&ac?.state==='running'&&TUNE[tune])node=notes(ac,gain,pet,tune);else if(older&&!mute)say(voice)},
  sky(v){host.sky?.(v||'')}, // what the weather outside is like
  air(v,dark){outside=[v||'',!!dark];breeze()}, // and how it looks behind the clock
  mood(v){host.mood?.(v||'')}, // how things are at home
  stop(){mute=false;write();if(host.play)host.play('idle',sec());seen='idle'},
  tune(quiet,h24){calm=!!quiet;tune=[quiet,h24];host.tune&&host.tune(quiet,h24,sec(),T.lang!=='en')},
- async talk(v){v=/^(sounds|silent)$/.test(v)?v:'voice';if(v===talks)return;talks=v;lent=null;if(v!=='voice')mum=true;if(spoken){await api.speak(T.lang);await first}},speaks:l=>SPEAKS.includes(l), // voice, sounds, or silent: then only smoke and leaks are heard
+ async talk(v){v=/^(sounds|silent)$/.test(v)?v:'voice';if(v===talks)return;talks=v;lent=null;if(v!=='voice')mum=true;if(spoken){await api.speak(T.lang);await first}},speaks:l=>SPEAKS.includes(l),own:id=>!ALONE.includes(id), // voice, sounds, or silent: then only smoke and leaks are heard
  // the voice for somebody who only tries it: the same as talk, but it is there when this ends
  lend(){const k=plus+T.lang;if(lent?.k===k)return lent.p;talks='voice';lent={k,p:api.speak(T.lang).then(()=>first)};return lent.p},
  notes,moments:Object.keys(TUNE),

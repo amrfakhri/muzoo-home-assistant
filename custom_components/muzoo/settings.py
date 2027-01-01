@@ -10,8 +10,8 @@ from . import doses
 from .words import LANGS
 
 # The pets and a first name for each. The same list is in setup.js.
-PETS = {"fluffy": "Muzoo", "cat": "Mimi", "puppy": "Biscuit", "bunny": "Momo", "panda": "Bao", "dino": "Rex", "robot": "Bip", "lantern": "Nour", "jelly": "Lulu", "dragon": "Ember", "fox": "Rowan", "owl": "Sage", "crane": "Tsuru", "shadow": "Shadow"}
-FREE = ("fluffy", "cat", "puppy")  # the others come with the Plus package
+PETS = {"fluffy": "Muzoo", "astronaut": "Nova", "cat": "Mimi", "puppy": "Biscuit", "bunny": "Momo", "panda": "Bao", "dino": "Rex", "robot": "Bip", "lantern": "Nour", "jelly": "Lulu", "dragon": "Ember", "fox": "Rowan", "owl": "Sage", "crane": "Tsuru", "shadow": "Shadow"}
+FREE = ("fluffy", "astronaut", "cat", "puppy")  # the others come with the Plus package
 START = {
     "lang": "",  # empty until the setup has asked: English
     "pet": "fluffy",
