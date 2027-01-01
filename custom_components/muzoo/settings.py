@@ -10,8 +10,8 @@ from . import doses
 from .words import LANGS
 
 # The pets and a first name for each. The same list is in setup.js.
-PETS = {"fluffy": "Muzoo", "astronaut": "Nova", "cat": "Mimi", "puppy": "Biscuit", "bunny": "Momo", "panda": "Bao", "dino": "Rex", "robot": "Bip", "lantern": "Nour", "jelly": "Lulu", "dragon": "Ember", "fox": "Rowan", "owl": "Sage", "crane": "Tsuru", "shadow": "Shadow", "mira": "Mira", "radio": "Walt"}
-GROWN = {"astronaut": "w", "mira": "w", "radio": "m"}  # they speak like people: whose voice it is when nobody chose one
+PETS = {"fluffy": "Muzoo", "astronaut": "Nova", "cat": "Mimi", "puppy": "Biscuit", "bunny": "Momo", "panda": "Bao", "dino": "Rex", "robot": "Bip", "lantern": "Nour", "jelly": "Lulu", "dragon": "Ember", "fox": "Rowan", "owl": "Sage", "crane": "Tsuru", "shadow": "Shadow", "mira": "Mira", "radio": "Walt", "detective": "Otto", "stones": "Petra", "armour": "Hugo", "cactus": "Olive", "espresso": "Gino"}
+GROWN = {"astronaut": "w", "mira": "w", "radio": "m", "detective": "m", "stones": "w", "armour": "m", "cactus": "w", "espresso": "m"}  # they speak like people: whose voice it is when nobody chose one
 CLEAR = ("en", "ar")  # the languages these voices speak
 FREE = ("fluffy", "astronaut", "cat", "puppy")  # the others come with the Plus package
 START = {

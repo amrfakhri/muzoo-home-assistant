@@ -32,7 +32,7 @@ It works on tablets, phones, computers, TVs with the Home Assistant app, Nest Hu
 
 Four characters (an astronaut, Fluffy, a cat and a puppy) and alerts for doors, batteries, smoke, leaks, laundry, robots, rain, fresh air and the fridge. No account and no advertising.
 
-Plus is optional. You pay once, and it adds thirteen more characters (among them Mira and an old radio), voices, games and reminders. You can [try it free for seven days](https://www.lammahlabs.com/muzoo/plus), without a card.
+Plus is optional. You pay once, and it adds eighteen more characters (among them Mira, a detective, a suit of armour and an old radio), voices, games and reminders. You can [try it free for seven days](https://www.lammahlabs.com/muzoo/plus), without a card.
 
 Muzoo does not replace a smoke or water alarm.
 

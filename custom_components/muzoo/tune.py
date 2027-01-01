@@ -7,7 +7,7 @@ from .words import say
 
 ROWS, TILES = 5, 8  # what fits on one page: lines, or tiles in two columns
 ALLOW, SOON = (0, 1, 10), 600  # not at all, always, or for ten minutes; and that in seconds
-PETS = {"fluffy": "Fluffy", "astronaut": "Astronaut", "cat": "Cat", "puppy": "Puppy", "mira": "Mira", "radio": "Radio", "bunny": "Bunny", "panda": "Panda", "dino": "Dino", "robot": "Robot", "lantern": "Lantern", "jelly": "Jelly", "dragon": "Dragon", "fox": "Fox", "owl": "Owl", "crane": "Paper crane", "shadow": "Shadow"}
+PETS = {"fluffy": "Fluffy", "cat": "Cat", "puppy": "Puppy", "bunny": "Bunny", "panda": "Panda", "dino": "Dino", "dragon": "Dragon", "astronaut": "Astronaut", "mira": "Mira", "detective": "Detective", "armour": "Suit of armour", "radio": "Radio", "espresso": "Espresso machine", "fox": "Fox", "owl": "Owl", "crane": "Paper crane", "stones": "Three stones", "cactus": "Cactus", "robot": "Robot", "lantern": "Lantern", "jelly": "Jelly", "shadow": "Shadow"}
 LANGUAGES = {"en": "English", "de": "Deutsch", "ar": "العربية", "es": "Español", "fr": "Français", "nl": "Nederlands", "it": "Italiano", "pl": "Polski"}
 TALK = {"voice": "Voice", "sounds": "Sounds only", "silent": "Silent"}
 LOUD = (20, 40, 60, 80, 100)

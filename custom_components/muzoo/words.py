@@ -140,6 +140,11 @@ Messages between rooms|Nachrichten zwischen Räumen|رسائل بين الغرف
 My character|Figur|شخصيتي|Mi personaje|Personnage|Mijn figuur|Personaggio|Moja postać
 Mira|Mira|ميرا|Mira|Mira|Mira|Mira|Mira
 Radio|Radio|الراديو|Radio|Radio|Radio|Radio|Radio
+Detective|Detektiv|المحقّق|Detective|Détective|Detective|Detective|Detektyw
+Three stones|Drei Steine|ثلاثة أحجار|Tres piedras|Trois pierres|Drie stenen|Tre pietre|Trzy kamienie
+Suit of armour|Ritterrüstung|درع الفارس|Armadura|Armure|Harnas|Armatura|Zbroja
+Cactus|Kaktus|صبّار|Cactus|Cactus|Cactus|Cactus|Kaktus
+Espresso machine|Espressomaschine|آلة الإسبريسو|Cafetera exprés|Machine à expresso|Espressomachine|Macchina per espresso|Ekspres do kawy
 New Year|Neujahr|رأس السنة|Año Nuevo|Nouvel An|Nieuwjaar|Capodanno|Nowy Rok
 Nothing here yet|Hier ist noch nichts|لا شيء هنا بعد|Aquí aún no hay nada|Rien ici pour l’instant|Hier is nog niets|Qui non c’è ancora nulla|Nic tu jeszcze nie ma
 Off|Aus|متوقف|Apagado|Désactivé|Uit|Spento|Wyłączone

@@ -94,12 +94,14 @@ const SOUND={fluffy:[523.25,'sine',[[1,1],[2,.25]],1,1,6e3,1,0,0,.27],cat:[587.3
  crane:[554.37,'triangle',[[1,1],[2,.12],[3.98,.3]],1.05,1,5200,.65,0,0,.36],
  astronaut:[415.3,'sine',[[1,1],[2,.1],[4,.05]],1,1,3600,.7,0,0,.3], // one clear, calm tone
  mira:[466.16,'sine',[[1,1],[2,.14],[3,.04]],1,1,4200,.7,0,0,.3],radio:[349.23,'triangle',[[1,1],[2,.2],[3,.08]],1,1,1900,.85,0,0,.34],
+ detective:[311.13,'sine',[[1,1],[3,.4],[5,.16],[7,.06]],1,1,2400,.95,4.2,4,.3],stones:[196,'sine',[[1,1],[2.76,.3],[5.4,.07]],1,1,2600,.5,0,0,.42],
+ armour:[261.63,'triangle',[[1,1],[2.4,.34],[4.1,.14]],1,.97,3000,.8,0,0,.32],cactus:[392,'triangle',[[1,1],[3,.1]],.96,1.05,2000,.5,0,0,.36],espresso:[523.25,'sine',[[1,1],[2.3,.3],[3.9,.12]],1,1.03,4600,.45,11,9,.3],
  shadow:[369.99,'sine',[[1,1],[1.5,.22],[2.99,.14]],.8,1.1,3200,1.15,4.5,10,.32]};
 const LOUD=/^(smoke|leak|gas)$/,ALARM=[0,.9,1.8].flatMap(d=>[[988,d],[1318.5,d+.16],[988,d+.32]]);
 // ---- every pet has a voice of its own: how high it is, and whether it hums like a machine. All are made from the same recordings, with the same length, so the mouth still fits.
 const VOICE={fluffy:[1],cat:[1.14],puppy:[.87],bunny:[1.3],panda:[.79],dino:[.68],robot:[.95,1],lantern:[.92],jelly:[1.22],dragon:[.74],fox:[.83],owl:[.71],crane:[1.07],shadow:[1.035]};
 // the grown-up characters speak like people: a woman or a man, as somebody chose. In a language without these recordings they have their sounds
-const ALONE=['astronaut','mira','radio'],CLEAR=['en','ar'],BORN={radio:'m'};let talker='',clear=null,calmOn=false;
+const ALONE=['astronaut','mira','radio','detective','stones','armour','cactus','espresso'],CLEAR=['en','ar'],BORN={radio:'m',detective:'m',armour:'m',espresso:'m'};let talker='',clear=null,calmOn=false;
 const whose=id=>talker||BORN[id]||'w',tape=(id,lang)=>ALONE.includes(id)?CLEAR.includes(lang)?`${lang}_${whose(id)}`:'':SPEAKS.includes(lang)?lang:'';
 const quietOne=()=>ALONE.includes(pet)!==calmOn; // the voice that is here is not its own
 // shape changes the voice in v (24 kHz) and keeps its length: read faster or slower, then put together again from pieces that fit each other
@@ -180,9 +182,9 @@ async function wear(id){if(!gl)return plain(id); // the page keeps the old one u
  onto(0,1536,skin=i);pet=id;tall=o.tall;if(suit)host.clothe(sized());fit();await Promise.race([revoice(id),new Promise(r=>setTimeout(r,900))]);return true}
 // ---- the clothes of a season, in the same way
 // how a hat sits on each pet: aside, up, size, turn, and whether there is room for a bow tie
-const FIT={fluffy:[0,0,1,0,1],cat:[0,0,1,0,0],puppy:[0,0,1,0,0],bunny:[0,0,1,0,0],panda:[0,0,1,0,1],dino:[0,0,1,0,1],robot:[0,0,1,0,1],lantern:[0,-30,1,0,0],jelly:[0,14,.82,0,0],dragon:[0,0,1,0,0],fox:[0,-50,.74,0,0],owl:[0,-60,.84,0,0],crane:[0,-86,.46,0,0],shadow:[-16,18,.86,-.05,0],astronaut:[0,-102,.82,0,0],mira:[0,-131,.64,0,0],radio:[0,-98,.8,0,0]};
+const FIT={fluffy:[0,0,1,0,1],cat:[0,0,1,0,0],puppy:[0,0,1,0,0],bunny:[0,0,1,0,0],panda:[0,0,1,0,1],dino:[0,0,1,0,1],robot:[0,0,1,0,1],lantern:[0,-30,1,0,0],jelly:[0,14,.82,0,0],dragon:[0,0,1,0,0],fox:[0,-50,.74,0,0],owl:[0,-60,.84,0,0],crane:[0,-86,.46,0,0],shadow:[-16,18,.86,-.05,0],astronaut:[0,-102,.82,0,0],mira:[0,-131,.64,0,0],radio:[0,-98,.8,0,0],detective:[0,-118,.57,0,0,26],stones:[3,-103,.68,.05,0],armour:[0,-132,.57,0,0,22],cactus:[0,-108,.6,0,0,26],espresso:[0,-118,.74,0,0,34]};
 let suit='',worn=null,wish=0;
-const sized=()=>{const f=FIT[pet]||FIT.fluffy;return JSON.stringify({...worn,fit:f.slice(0,4),bow:!!f[4]})};
+const sized=()=>{const f=FIT[pet]||FIT.fluffy;return JSON.stringify({...worn,fit:[f[0]+(worn.suit==='lunar'&&f[5]||0),...f.slice(1,4)],bow:!!f[4]})};
 async function dress(id){if(plus===null)id='';if(!gl){suit=id;return true}if(id===suit){wish++;return true}const my=++wish;if(!id){suit='';worn=null;host.clothe('');fit();return true}
  const get=async again=>{const r=await fetch(`${plus}season/${id}.json${again}`);if(!r.ok)throw Error('missing');const o=await r.json(),i=new Image();i.crossOrigin='anonymous';i.src=`${plus}season/${id}.webp${again}`;await i.decode();return[o,i]};
  let v;try{v=await get('')}catch{try{v=await get('?again='+Date.now())}catch{return false}}
