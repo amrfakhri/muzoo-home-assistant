@@ -21,6 +21,7 @@ from .const import DOMAIN, FILES
 
 LOG = logging.getLogger(__name__)
 DAY, HOUR = 86400, 3600
+KEPT = DOMAIN + "_keys"
 MANY = 40  # keys in one home
 ASK = 5  # seconds between two looks for a new key
 WORRY = 3 * DAY  # so long without an answer before people are told
@@ -166,6 +167,16 @@ class Licence:
         self.one = asyncio.Lock()
         self.ticket, self.until, self.sold = "", 0.0, ""  # a payment we wait for: its number, until when, and how it ended
         self.shop, self.asked = False, 0.0  # is Plus on sale, and when to ask again
+        self.loaded = self.gone = False
+
+    @classmethod
+    def of(cls, muzoo, folder: str) -> Licence:
+        """Give the one of this home. It outlives a reload: a payment we wait for goes on, and nobody else writes down the keys meanwhile."""
+        mine = muzoo.hass.data.get(KEPT)
+        if mine is None:
+            mine = muzoo.hass.data[KEPT] = cls(muzoo, folder)
+        mine.muzoo = muzoo
+        return mine
 
     async def buying(self, ticket: str) -> dict:
         """Wait for the key of a payment somebody just started. The same number again: tell how it goes. None: stop waiting."""
@@ -243,6 +254,8 @@ class Licence:
     async def begin(self) -> str:
         """Start the seven free days. Gives nothing, or what is wrong."""
         async with self.one:
+            if self.gone:
+                return "away"
             if self.trial and self.trial.on:
                 return ""
             new, why = Key(self, {}), ""
@@ -258,6 +271,8 @@ class Licence:
         return why
 
     async def load(self) -> None:
+        if self.loaded:  # after a reload: what is in memory is newer than what was written down
+            return
         self.home = plus.home(await instance_id.async_get(self.hass))
         kept = await self.store.async_load() or {}
         self.keys, self.over = [Key(self, k) for k in kept.get("keys", [])], kept.get("over", 0.0)
@@ -268,6 +283,7 @@ class Licence:
             await self.trial.load()
             if not self.trial.on:
                 self._ended()
+        self.loaded = True
 
     def _ended(self) -> None:
         """The free days are over. What was set up stays, for a key."""
@@ -299,7 +315,8 @@ class Licence:
 
     async def _tidy(self) -> None:
         async with self.one:
-            await self._save()
+            if not self.gone:
+                await self._save()
 
     async def check(self, due: list[Key]) -> None:
         async with self.one:
@@ -314,6 +331,8 @@ class Licence:
         if not (text := plus.tidy(text)):
             return "unknown"
         async with self.one:
+            if self.gone:  # the pet was taken away meanwhile. The key was not used up
+                return "away"
             old = next((k for k in self.keys if k.kept.get("key") == text), None)
             if not old and len(self.keys) >= MANY:
                 return "away"
@@ -349,6 +368,10 @@ class Licence:
 
 async def forget(hass, folder: str) -> None:
     """Give the keys back and leave nothing behind."""
+    if live := hass.data.pop(KEPT, None):  # it may still wait for a payment, or be writing
+        live.ticket = ""
+        async with live.one:
+            live.gone, live.keys, live.trial = True, [], None
     old = Licence(SimpleNamespace(hass=hass, plus_changed=lambda: None), folder)
     old.home = plus.home(await instance_id.async_get(hass))
     old.keys = [Key(old, k) for k in (await old.store.async_load() or {}).get("keys", [])]

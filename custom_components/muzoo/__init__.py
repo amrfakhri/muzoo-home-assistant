@@ -35,7 +35,7 @@ from .const import COUNT, DOMAIN, FILES, VERSION
 from .licence import Licence, PlusFiles, forget
 from .show import Shows, is_show
 from .voice import Voice
-from .watch import FEEL, SAFE, SOUND, Watch, REST
+from .watch import DANGER, FEEL, SAFE, SOUND, Watch, REST
 from .words import HEADS, say
 
 LOG = logging.getLogger(__name__)
@@ -75,7 +75,7 @@ class Muzoo:
         self.voice = Voice(self)  # sentences for the voice assistant
         self.greeted: dict[str, float] = {}  # person: when the pet last noticed them
         self.waking: dict[str, int] = {}  # screen: how far the pet is with moving in, -1 when it cannot
-        self.licence = Licence(self, PLUS_DIR)  # whether Plus belongs to this home
+        self.licence = Licence.of(self, PLUS_DIR)  # whether Plus belongs to this home
         self.timers: list[dict] = []  # what is counted down now
         self._stop_timer = None
         self.wish = ""  # the Plus pet that waits for Plus to come back
@@ -111,6 +111,8 @@ class Muzoo:
         self._stop_states = None
         self._followed: set[str] = set()
         self._stops: list = []
+        self.over = False  # this copy has gone
+        self.danger: dict[str, tuple[float, dict]] = {}  # smoke and water: when the screens heard of it, and what
 
     async def load(self) -> None:
         saved = await self.store.async_load() or {}
@@ -140,7 +142,7 @@ class Muzoo:
     @callback
     def plus_changed(self) -> None:
         """Plus was switched on, renewed or switched off."""
-        if self.licence.at == self.plus and self.licence.own == self.own:
+        if self.over or self.licence.at == self.plus and self.licence.own == self.own:
             return
         self._plus()
         self.save()
@@ -379,6 +381,8 @@ class Muzoo:
                 now, name = time.time(), secrets.token_urlsafe(12)
                 self.offers = {k: v for k, v in self.offers.items() if v[0] > now} | {name: (now + OFFER, alert["id"], "rest")}
                 seen["rest"] = {"id": name, "label": say(self.settings["lang"], "Not today")}
+            if alert.get("k") in SAFE and alert.get("id"):
+                self.danger[alert["id"]] = (time.time(), seen)
             for send, screen in list(self.listeners.items()):
                 if not alert.get("away") and (self.screens.get(screen, {}).get("on") or alert["urgent"] and screen in self.kids) and (only is None or screen in only):
                     send({"type": "alert", "alert": seen})
@@ -389,6 +393,13 @@ class Muzoo:
             if not alert.get("still"):
                 self.write(head, alert)
         self.save()
+
+    def catch_up(self, screen: str, send) -> None:
+        """Tell a screen that was not connected of smoke or water that is still there. Without this it would hear of it minutes later."""
+        if self.screens.get(screen, {}).get("on") or screen in self.kids:
+            for about, (at, seen) in self.danger.items():
+                if time.time() - at < DANGER and self._began(about):
+                    send({"type": "alert", "alert": seen | {"again": 1}})
 
     def happened(self) -> list[dict]:
         """Give what was told in the last day, the newest first."""
@@ -1172,6 +1183,7 @@ class Muzoo:
         self.look()
 
     async def stop(self) -> None:
+        self.over = True
         for stop in self._stops:
             stop()
         if self._stop_states:
@@ -1223,6 +1235,7 @@ def ws_listen(hass, connection, msg) -> None:
     connection.subscriptions[msg["id"]] = leave
     connection.send_result(msg["id"])
     send({"type": "state", "state": muzoo.public(msg["screen"])})
+    muzoo.catch_up(msg["screen"], send)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "muzoo/get"})

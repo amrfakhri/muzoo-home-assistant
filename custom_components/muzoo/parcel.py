@@ -4,6 +4,7 @@ Every other home has no parcel.json: its app or the Marketplace takes care of up
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -12,6 +13,7 @@ import shutil
 
 HERE = Path(__file__).parent
 LIST = "parcel.json"
+MARK = b"MUZOO-LIST-1\n"  # so that a signature for a list fits nothing else
 MOST = 12_000_000  # no single file is larger
 
 
@@ -29,6 +31,28 @@ def read(text: str) -> dict:
     if not ok:
         raise Broken("list")
     return new
+
+
+def body(new: dict) -> bytes:
+    """Give what is signed: the version and every file with its size and fingerprint."""
+    return MARK + json.dumps({k: new[k] for k in ("version", "files")}, sort_keys=True, separators=(",", ":")).encode()
+
+
+def signed(text: str, maker: str) -> dict:
+    """Look a list over that came over the internet. Only whoever has the other half of the key can make one, and it lies on no server."""
+    from cryptography.exceptions import InvalidSignature  # noqa: PLC0415  comes with Home Assistant
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey  # noqa: PLC0415
+
+    new = read(text)
+    try:
+        Ed25519PublicKey.from_public_bytes(base64.b64decode(maker)).verify(base64.b64decode(json.loads(text)["sign"], validate=True), body(new))
+    except (InvalidSignature, KeyError, TypeError, ValueError) as err:
+        raise Broken("signature") from err
+    return new
+
+
+def newer(a: str, b: str) -> bool:
+    return [int(n) for n in a.split(".")] > [int(n) for n in b.split(".")]
 
 
 def here() -> dict | None:

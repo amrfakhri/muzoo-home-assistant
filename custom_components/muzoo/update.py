@@ -11,7 +11,7 @@ from homeassistant.components.update import UpdateDeviceClass, UpdateEntity, Upd
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from . import parcel
+from . import parcel, plus
 from .const import DOMAIN, STORE, VERSION
 from .entity import PetEntity
 
@@ -44,7 +44,8 @@ class News(PetEntity, UpdateEntity):
 
     async def async_update(self) -> None:
         try:
-            self._attr_latest_version = parcel.read((await self._get(parcel.LIST, 200_000)).decode())["version"]
+            new = parcel.signed((await self._get(parcel.LIST, 200_000)).decode(), plus.MAKER)["version"]
+            self._attr_latest_version = new if parcel.newer(new, VERSION) else VERSION
         except (ClientError, TimeoutError, UnicodeDecodeError, parcel.Broken) as err:
             LOG.debug("No news: %s", err)
 
@@ -54,7 +55,9 @@ class News(PetEntity, UpdateEntity):
         self.async_write_ha_state()
         try:
             text = (await self._get(parcel.LIST, 200_000)).decode()
-            new = parcel.read(text)
+            new = parcel.signed(text, plus.MAKER)
+            if not parcel.newer(new["version"], VERSION):  # an old list is signed too, but nobody gets an older version this way
+                raise parcel.Broken("not newer")
             files = await run(parcel.old, new)
             for name, (size, _) in new["files"].items():
                 if name not in files:

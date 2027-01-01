@@ -43,7 +43,7 @@ if(!Z.started){Z.started=true;
   if(m.type==='state'){Z.state=m.state;hears();if(!m.state.on)queue=queue.filter(a=>a.urgent);if(m.state.look!=='full')idle=false;if(!m.state.kid){left=false;if(kids&&own)bye()}box?.live.then(l=>l.state(m.state),()=>{});room()?.state(m.state);for(const c of Z.cards)c.state(m.state);show();if(!idle)arm()}
   else if(m.type==='moment'){if(now||kids||document.hidden)return;if(box&&box.style.display!=='none')box.live.then(l=>l.moment(m.what),()=>{});for(const c of Z.cards)c.moment(m.what)} // a small thing: seen now, or not at all
   else if(m.type==='alert'){const a=m.alert;if(a.try){queue=queue.filter(q=>!q.try);if(now?.try){queue.unshift(a);next();return}} // somebody tries out scenes: the newest one, at once
-   if(queue.some(q=>q.clip===a.clip&&q.detail===a.detail))return;
+   if(queue.some(q=>q.clip===a.clip&&q.detail===a.detail)||a.again&&now?.clip===a.clip&&now.detail===a.detail)return; // the line was gone for a moment, and it is still on the screen
    if(now&&!now.urgent&&(a.urgent||now.clip==='pray'&&a.clip==='camera')){queue.unshift(a);next()}else{a.urgent?queue.unshift(a):queue.push(a);queue.length=Math.min(queue.length,8);if(!now)next()}}};
  for(const e of ['pointerdown','keydown'])addEventListener(e,()=>{touched=Date.now();finger=true;box?.live.then(l=>l.wake(),()=>{});if(!idle)arm()},{capture:true,passive:true});
  // after an update a page that stays open for weeks still runs the old version. A screen of the pet loads itself again, but only when nobody is using it, it stays signed in, and its sound does not need a finger afterwards
@@ -56,8 +56,13 @@ if(!Z.started){Z.started=true;
  Z.play=(what='play',game)=>{if(now||!Z.state?.on)return;playing=what;which=game;show()};
  Z.refresh=()=>{show();if(!idle)arm()};
  // on a page of Home Assistant the connection may come a moment after us; Google screens have none, there the card brings it
- let bare=false;const join=async(left)=>{try{const conn=await new Promise((yes,no)=>{Z.from=yes;let t;const look=()=>{if(!window.hassConnection)return;clearInterval(t);window.hassConnection.then(h=>yes(h.conn),no)};t=setInterval(look,250);look()});Z.conn=conn;await conn.subscribeMessage(got,{type:'muzoo/listen',screen:id,name:guess(),...bare?{}:{v:V.slice(0,20)}})}catch(e){if(e?.code==='invalid_format')bare=true;if(left)setTimeout(join,30000,left-1)}};
- join(5)}
+ const linked=new Promise(yes=>{Z.from=yes;let t;const look=()=>{if(!window.hassConnection)return;clearInterval(t);window.hassConnection.then(h=>yes(h.conn),()=>{})};t=setInterval(look,250);look()});
+ // after every new connection we ask again, until we are heard: Home Assistant opens its door before the pet is there, and its own way of asking again gives up when it is refused once. Every 2 seconds for five minutes, then once a minute
+ let bare=false,turn=0;const join=async()=>{const conn=Z.conn=await linked,my=++turn;for(let i=0;my===turn;i++){
+  if(conn.connected)try{const stop=await conn.subscribeMessage(got,{type:'muzoo/listen',screen:id,name:guess(),...bare?{}:{v:V.slice(0,20)}},{resubscribe:false});if(my!==turn)stop().catch(()=>{});return}catch(e){if(e?.code==='invalid_format')bare=true}
+  await new Promise(r=>setTimeout(r,i<150?2000:60000))}};
+ linked.then(c=>c.addEventListener('ready',join));
+ join()}
 // Muzoo as a card on a dashboard
 if(!customElements.get('muzoo-card')){customElements.define('muzoo-card',class extends HTMLElement{
  setConfig(c){this.full=!!c.full;this.h=Math.min(900,Math.max(120,+c.height||260))}
