@@ -1603,6 +1603,8 @@ async def say_it(call) -> None:
 
 async def async_setup_entry(hass, entry) -> bool:
     """Start Muzoo."""
+    if entry and entry.title == "Muzoo":  # our first homes still carry the name from before
+        hass.config_entries.async_update_entry(entry, title="Muzoo")
     muzoo = Muzoo(hass)
     await muzoo.load()
     here = f"{FILES}/{VERSION}"

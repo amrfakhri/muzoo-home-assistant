@@ -176,8 +176,8 @@ async function wear(id){if(!gl)return plain(id); // the page keeps the old one u
  if(id===pet){asked++;return true}const my=++asked,base=den(id),get=async again=>{const r=await fetch(base+'.json'+again);if(!r.ok)throw Error('missing');const text=await r.text(),i=new Image();i.crossOrigin='anonymous';i.src=base+'.webp'+again;await i.decode();return[text,i]};
  let v;try{v=await get('')}catch{try{v=await get('?again='+Date.now())}catch{return false}}
  if(my!==asked)return true;const [text,i]=v,o=JSON.parse(text);if(i.width>4096||i.height>776)return false;
- onto(0,1536,skin=i);
- host.wear(text);pet=id;tall=o.tall;if(suit)host.clothe(sized());fit();await Promise.race([revoice(id),new Promise(r=>setTimeout(r,900))]);return true}
+ if(host.wear(text)===false)return false; // the picture only together with its parts
+ onto(0,1536,skin=i);pet=id;tall=o.tall;if(suit)host.clothe(sized());fit();await Promise.race([revoice(id),new Promise(r=>setTimeout(r,900))]);return true}
 // ---- the clothes of a season, in the same way
 // how a hat sits on each pet: aside, up, size, turn, and whether there is room for a bow tie
 const FIT={fluffy:[0,0,1,0,1],cat:[0,0,1,0,0],puppy:[0,0,1,0,0],bunny:[0,0,1,0,0],panda:[0,0,1,0,1],dino:[0,0,1,0,1],robot:[0,0,1,0,1],lantern:[0,-30,1,0,0],jelly:[0,14,.82,0,0],dragon:[0,0,1,0,0],fox:[0,-50,.74,0,0],owl:[0,-60,.84,0,0],crane:[0,-86,.46,0,0],shadow:[-16,18,.86,-.05,0],astronaut:[0,-102,.82,0,0],mira:[0,-131,.64,0,0],radio:[0,-98,.8,0,0]};
