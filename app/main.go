@@ -407,8 +407,12 @@ func (m *mover) tell() {
 	} else {
 		var self struct{ Data struct{ Slug string } }
 		if err = ask("GET", "/addons/self/info", nil, &self, soon); err == nil {
+			words := "Muzoo is nearly there. [Open the Muzoo app](/app/" + self.Data.Slug + ") and press the button."
+			if want == "restart" {
+				words = "Muzoo is nearly there. Home Assistant needs one restart to finish, and it waits until you say so. [Choose when](/app/" + self.Data.Slug + ")"
+			}
 			err = ask("POST", "/core/api/services/persistent_notification/create", map[string]any{"notification_id": "muzoo_app", "title": "Muzoo",
-				"message": "Your pet is nearly there. [Open the Muzoo app](/app/" + self.Data.Slug + ") and press the button."}, nil, soon)
+				"message": words}, nil, soon)
 		}
 	}
 	if err != nil {

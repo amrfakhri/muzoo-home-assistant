@@ -15,8 +15,9 @@ import time
 from aiohttp import ClientError
 import voluptuous as vol
 
-from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.components import frontend, panel_custom, persistent_notification, websocket_api
 from homeassistant.components.http import HomeAssistantView, StaticPathConfig
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import (
@@ -30,7 +31,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cast, chores, days, discover, doses, night, orders, past, photo, phone as mobile, prayer, seasons, settings, tally, timer, tune
+from . import cast, chores, days, discover, doses, news, night, orders, parcel, past, photo, phone as mobile, prayer, seasons, settings, tally, timer, tune
 from .const import COUNT, DOMAIN, FILES, VERSION
 from .licence import Licence, PlusFiles, forget
 from .show import Shows, is_show
@@ -113,6 +114,8 @@ class Muzoo:
         self._followed: set[str] = set()
         self._stops: list = []
         self.over = False  # this copy has gone
+        self.waiting = ""  # the new version that is here and waits for a restart
+        self.news = news.News(self, None)  # whether there is a newer version
         self.danger: dict[str, tuple[float, dict]] = {}  # smoke and water: when the screens heard of it, and what
 
     async def load(self) -> None:
@@ -137,6 +140,7 @@ class Muzoo:
         self.wish = saved.get("wish", "") if saved.get("wish") in settings.PETS else ""
         self.timers = timer.clean(saved.get("timers"))
         self.known = orders.clean(saved.get("orders"))
+        self.news.told = news.told(saved.get("news"))
         self._photo(await self.hass.async_add_executor_job(photo.read, photo.where(self.hass)))
         await self.licence.load()
         self._plus()
@@ -191,7 +195,7 @@ class Muzoo:
         self.store.async_delay_save(self._kept, 2)
 
     def _kept(self) -> dict:
-        return {"settings": self.settings, "screens": self.screens, "told": self.watch.told, "numbers": self.numbers, "partied": self.partied, "reminded": self.reminded, "minded": self.minded, "eved": self.eved, "past": self.past, "dosed": self.dosed, "hailed": self.hailed, "timers": self.timers, "wish": self.wish, "orders": self.known}
+        return {"settings": self.settings, "screens": self.screens, "told": self.watch.told, "numbers": self.numbers, "partied": self.partied, "reminded": self.reminded, "minded": self.minded, "eved": self.eved, "past": self.past, "dosed": self.dosed, "hailed": self.hailed, "timers": self.timers, "wish": self.wish, "orders": self.known, "news": self.news.told}
 
     # ---- what is in this home
 
@@ -251,6 +255,13 @@ class Muzoo:
             warm = now.attributes.get("temperature") if now else None
             out.append({"id": t.key, "n": t.name, "t": f"{round(warm)}°" if isinstance(warm, int | float) else "", "on": int(bool(here and here.key == t.key) or t.key == self.settings["skyFrom"])})
         return out
+
+    @callback
+    def please(self) -> None:
+        """Ask for a restart: a note of Home Assistant leads to the page that asks, and the settings remind of it too. Nobody restarts but people."""
+        lang = self.settings["lang"]
+        persistent_notification.async_create(self.hass, say(lang, "A new version of me is here. To finish, Home Assistant has to restart once. You choose when.") + f" [{say(lang, 'Choose when')}](/{DOMAIN}?tab=restart)", settings.pet_name(self.settings), DOMAIN + "_restart")
+        self.hear("changed")
 
     @callback
     def feel(self) -> None:
@@ -1074,7 +1085,7 @@ class Muzoo:
         out["timer"], out["timers"] = bool(s["timer"]), [t["id"] for t in self.timers]
         out["sky"] = (self.sky or "") if s["sky"] else ""
         out |= self.outside(mine) | settings.playtime(mine, self._clock(), self.corner)
-        return out | {"name": settings.pet_name(s), "on": bool(mine.get("on")), "new": bool(mine.get("on") and not mine.get("home")), "look": mine.get("look") or s["look"], "quiet": settings.quiet(s, self._clock())}
+        return out | {"name": settings.pet_name(s), "on": bool(mine.get("on")), "new": bool(mine.get("on") and not mine.get("home")), "look": mine.get("look") or s["look"], "after": mine.get("after") or s["after"], "quiet": settings.quiet(s, self._clock())}
 
     def wears(self) -> str:
         """Name the clothes of today."""
@@ -1139,6 +1150,8 @@ class Muzoo:
                 screen["tune"], screen["tuneTill"] = int(new["tune"] == 1), time.time() + tune.SOON if new["tune"] == 10 else 0
             if new.get("look") in LOOKS:
                 screen["look"] = new["look"]
+            if type(new.get("after")) is int and 1 <= new["after"] <= 120:
+                screen["after"] = new["after"]
             if isinstance(new.get("name"), str) and new["name"].strip():
                 screen["name"] = new["name"].strip()[:60]
         self.save()
@@ -1165,6 +1178,8 @@ class Muzoo:
             "engine": self.licence.moves or None,
             "keys": self.licence.about(),
             "trial": self.licence.free_days(),
+            "restart": self.waiting,
+            "next": self.news.public(),
             "photo": self.photo_at(),
             "corner": self.corner,
             "sky": self.sky,
@@ -1182,7 +1197,7 @@ class Muzoo:
             "moves": [{"id": t.key, "n": t.name, "r": t.area} for t in discover.moves(self.things)][:200],
             "past": self.happened(),
             "removed": discover.removed(self.things, self.settings),
-            "screens": [{"id": k, "name": v["name"], "on": int(bool(v.get("on"))), "look": v.get("look") or self.settings["look"], "here": int(k in here), "wake": self.moved(k), "show": int(is_show(k)), "old": int(k in old), "face": self.shows.face(k), "sky": self.shows.skies(k), "looks": self.shows.looks(k), "tunes": self.shows.tunes(k), "tune": 1 if v.get("tune") else 10 if v.get("tuneTill", 0) > time.time() else 0, **{n: v.get(n, d) for n, d in (settings.KID | settings.FACTS).items()}} for k, v in sorted(self.screens.items(), key=lambda x: -x[1].get("seen", 0))],
+            "screens": [{"id": k, "name": v["name"], "on": int(bool(v.get("on"))), "look": v.get("look") or self.settings["look"], "after": v.get("after") or self.settings["after"], "here": int(k in here), "wake": self.moved(k), "show": int(is_show(k)), "old": int(k in old), "face": self.shows.face(k), "sky": self.shows.skies(k), "looks": self.shows.looks(k), "tunes": self.shows.tunes(k), "tune": 1 if v.get("tune") else 10 if v.get("tuneTill", 0) > time.time() else 0, **{n: v.get(n, d) for n, d in (settings.KID | settings.FACTS).items()}} for k, v in sorted(self.screens.items(), key=lambda x: -x[1].get("seen", 0))],
         }
 
     async def start(self) -> None:
@@ -1193,10 +1208,12 @@ class Muzoo:
             self._over()
             self._tick()
             self.show(always=True)
+            self.hass.async_create_background_task(self.news.look(), "muzoo news")
 
         @callback
         def again(_now) -> None:
             self.look()
+            self.hass.async_create_background_task(self.news.look(), "muzoo news")
 
         self._stops = [
             async_at_started(self.hass, began),
@@ -1271,6 +1288,7 @@ def ws_get(hass, connection, msg) -> None:
     if muzoo := _muzoo(hass, connection, msg):
         muzoo.look()
         connection.send_result(msg["id"], muzoo.all())
+        hass.async_create_background_task(muzoo.news.look(), "muzoo news")
 
 
 @websocket_api.websocket_command({vol.Required("type"): "muzoo/set", vol.Optional("settings"): dict, vol.Optional("screens"): dict})
@@ -1588,6 +1606,51 @@ async def ws_try(hass, connection, msg) -> None:
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "muzoo/restart"})
+@websocket_api.async_response
+async def ws_restart(hass, connection, msg) -> None:
+    """Somebody pressed "Restart now". Home Assistant looks over its own settings first, and stays up when they have a mistake."""
+    if not _muzoo(hass, connection, msg):
+        return
+    why = ""
+    try:
+        await hass.services.async_call("homeassistant", "restart", blocking=True, context=connection.context(msg))
+    except HomeAssistantError:
+        why = "check"
+    connection.send_result(msg["id"], {"why": why})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "muzoo/update"})
+@websocket_api.async_response
+async def ws_update(hass, connection, msg) -> None:
+    """Somebody pressed "Update" in the settings. Nothing restarts."""
+    if not (muzoo := _muzoo(hass, connection, msg)):
+        return
+    why = await muzoo.news.fetch(connection.context(msg))
+    connection.send_result(msg["id"], muzoo.all() | {"why": why})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "muzoo/later", vol.Required("v"): vol.Match(r"^\d+\.\d+\.\d+$")})
+@callback
+def ws_later(hass, connection, msg) -> None:
+    """Somebody pressed "Not now" on the card for a new version. That counts for the whole home."""
+    if muzoo := _muzoo(hass, connection, msg):
+        muzoo.news.answered(msg["v"])
+        connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "muzoo/far", vol.Optional("next", default=False): bool})
+@callback
+def ws_far(hass, connection, msg) -> None:
+    """How much of Plus, or of the new version, has arrived? Asked while somebody waits for it."""
+    if muzoo := _muzoo(hass, connection, msg):
+        connection.send_result(msg["id"], {"far": muzoo.news.far if msg["next"] else muzoo.licence.far})
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): "muzoo/shop"})
 @websocket_api.async_response
 async def ws_shop(hass, connection, msg) -> None:
@@ -1658,8 +1721,15 @@ async def async_setup_entry(hass, entry) -> bool:
         await hass.http.async_register_static_paths([StaticPathConfig(here, str(Path(__file__).parent / "www"), True)])
         hass.http.register_view(PlusFiles())
         hass.http.register_view(cast.CastFile())
-        for command in (ws_listen, ws_get, ws_set, ws_wake, ws_wakes, ws_kids, ws_hello, ws_scene, ws_phone, ws_did, ws_do, ws_ask, ws_todo, ws_days, ws_orders, ws_tick, ws_key, ws_try, ws_shop, ws_buy, ws_timer, ws_past, ws_send, ws_again, ws_cast, ws_photo):
+        for command in (ws_listen, ws_get, ws_set, ws_wake, ws_wakes, ws_kids, ws_hello, ws_scene, ws_phone, ws_did, ws_do, ws_ask, ws_todo, ws_days, ws_orders, ws_tick, ws_key, ws_try, ws_far, ws_update, ws_later, ws_restart, ws_shop, ws_buy, ws_timer, ws_past, ws_send, ws_again, ws_cast, ws_photo):
             websocket_api.async_register_command(hass, command)
+    if await hass.async_add_executor_job(parcel.here):  # only homes that fetch their files by themselves
+        muzoo.waiting = await hass.async_add_executor_job(parcel.waits, VERSION)
+
+        async def changing(_) -> None:
+            await hass.async_add_executor_job(parcel.change, VERSION)
+
+        entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, changing))
     hass.data[DOMAIN] = muzoo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await muzoo.start()
@@ -1687,3 +1757,4 @@ async def async_remove_entry(hass, entry) -> None:
     await cast.put(hass, False)
     await Store(hass, 1, DOMAIN).async_remove()
     await hass.async_add_executor_job(photo.write, photo.where(hass), b"")
+    await hass.async_add_executor_job(parcel.forget)

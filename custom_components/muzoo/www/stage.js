@@ -64,13 +64,27 @@ function fit(jump){
 // ---- the wallpaper. A colour fills the screen. A scene keeps its shape: its light stays behind the character, and its ground under the feet
 let paper={id:''},pinned=0;
 const SCENERY=['night','hills','dunes','sea','aurora','city'],WALLS=['','blue','plum','berry','clay','stone',...SCENERY];
-function framed(){const own=paper.id==='mine';if(!own&&!SCENERY.includes(paper.id))return[1,1,-now[7],0];
+function framed(now1=now){const own=paper.id==='mine';if(!own&&!SCENERY.includes(paper.id))return[1,1,-now1[7],0];
  const w=cv.width/dpr,h=cv.height/dpr,a=w/h;if(own){const r=paper.w/paper.h,x=Math.min(1,a/r),y=Math.min(1,r/a);return[x,y,(1-x)/2,(1-y)*.4]} // the middle of a photo, a little above it
- const x=Math.min(1,a/1.6),y=Math.min(1,1.6/a),at=.725+now[7],feet=(now[4]+art.feetY*now[5])/h;
+ const x=Math.min(1,a/1.6),y=Math.min(1,1.6/a),at=.725+now1[7],feet=(now1[4]+art.feetY*now1[5])/h;
  return[x,y,Math.min(1-x,Math.max(0,.725-at*x)),Math.min(.3,Math.max(0,.9-feet*y))]}
-async function hang(id,src=''){id=WALLS.includes(id)||id==='mine'&&src?id:'';if(id!=='mine')src='';const my=++pinned;if(id===paper.id&&src===paper.src)return true;
+async function hang(id,src=''){id=WALLS.includes(id)||id==='mine'&&src?id:'';if(id!=='mine')src='';const my=++pinned;if(id===paper.id&&src===paper.src){toned();return true}
  let i;try{i=await picture(src||(id?`wall/${id}.webp`:'room.png'))}catch{return false} // then the last one stays
- if(my!==pinned)return true;paper={id,src,w:i.width,h:i.height};if(gl&&room)room=tex(room,i,false);else if(!gl)cv.style.background=`#17494a url("${i.src}") 50% 100%/cover`;host.walled?.(id);return true}
+ if(my!==pinned)return true;paper={id,src,w:i.width,h:i.height};if(gl&&room)room=tex(room,i,false);else if(!gl)cv.style.background=`#17494a url("${i.src}") 50% 100%/cover`;host.walled?.(id);look1(id&&i);return true}
+// ---- what lies on the wallpaper takes its colour from there: a darker shade of the part behind it, or a lighter one where that is dark already. How light each one is never depends on the picture, so words stay easy to read. The green one has the colours of the page itself
+let bits=null;const MAP=[40,25];
+const look1=i=>{bits=null;if(i)try{const c=document.createElement('canvas');[c.width,c.height]=MAP;const x=c.getContext('2d');x.drawImage(i,0,0,...MAP);bits=x.getImageData(0,0,...MAP).data}catch{}toned()};
+const lab=(r,g,b)=>{const f=v=>(v/=255)<.04045?v/12.92:((v+.055)/1.055)**2.4;[r,g,b]=[f(r),f(g),f(b)];const l=Math.cbrt(.4122*r+.5363*g+.0514*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.63*b);return[.2105*l+.7936*m-.0041*s,1.978*l-2.4286*m+.4506*s,.0259*l+.7828*m-.8087*s]};
+const rgb=(L,C,h)=>{for(;;C-=.005){const a=Math.max(0,C)*Math.cos(h),b=Math.max(0,C)*Math.sin(h),l=(L+.3963*a+.2158*b)**3,m=(L-.1056*a-.0639*b)**3,s=(L-.0895*a-1.2915*b)**3,v=[4.0767*l-3.3077*m+.231*s,-1.2685*l+2.6097*m-.3413*s,-.0042*l-.7034*m+1.7076*s];if(C<=0||v.every(x=>x>-.002&&x<1.002))return v.map(x=>Math.round(255*Math.min(1,Math.max(0,x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055))))}};
+function toned(){const put=(k,v)=>{const s=document.documentElement.style;v?s.setProperty('--wall-'+k,v):s.removeProperty('--wall-'+k)};
+ if(!bits||!goal){for(const k of ['veil','deep','tone','ink','soft','pale','over','glow'])put(k);api.toned?.('');return}
+ const plain=paper.id!=='mine'&&!SCENERY.includes(paper.id),[cx,cy,ox,oy]=plain?[1,1,.225,0]:framed(goal),tall=!plain&&innerWidth<innerHeight*1.05,bins=Array.from({length:12},()=>[0,0,0]);let n=0,light=0; // the lists lie on the left, or at the top of a phone, and the buttons along the bottom. A plain colour gives the same everywhere
+ for(let y=0;y<MAP[1];y++)for(let x=0;x<MAP[0];x++){const u=(x+.5)/MAP[0],v=(y+.5)/MAP[1];if(!(v>.8||(tall?v<.5:T.rtl&&!plain?u>.42:u<.58)))continue;
+  const at=(t,m)=>Math.min(m-1,Math.max(0,Math.floor(t*m))),p=4*(at(v*cy+oy,MAP[1])*MAP[0]+at(u*cx+ox,MAP[0])),[L,a,b]=lab(bits[p],bits[p+1],bits[p+2]),c=Math.hypot(a,b);n++;light+=L;const k=bins[Math.floor((Math.atan2(b,a)/Math.PI+1)*5.9999)];k[0]+=a;k[1]+=b;k[2]+=c}
+ light/=n;let best=0;const sum=i=>[11,0,1].reduce((t,d)=>{const k=bins[(i+d)%12];return[t[0]+k[0],t[1]+k[1],t[2]+k[2]]},[0,0,0]);for(let i=1;i<12;i++)if(sum(i)[2]>sum(best)[2])best=i; // the colour there is most of, not a mix of all
+ const [a,b]=sum(best),h=Math.atan2(b,a),c=Math.hypot(a,b)/n,deep=light<.26?light+.13:Math.min(.27,Math.max(.16,light-.14)),C=(k,most)=>Math.min(c*k,most),css=(v,o='')=>'#'+v.map(x=>x.toString(16).padStart(2,'0')).join('')+o;
+ put('deep',css(rgb(deep,C(1,.07),h)));put('tone',css(rgb(.42,C(1.3,.1),h)));put('ink',css(rgb(.28,C(1,.05),h)));put('soft',css(rgb(.46,C(.7,.04),h)));put('pale',css(rgb(.88,C(.4,.03),h)));const veil=rgb(.2,C(.7,.045),h);put('veil',css(veil,'d9'));put('over',light>.62?css(rgb(.28,C(1,.05),h)):'');put('glow',light>.62?'#ffffffcc':css(veil,'d9'));api.toned?.(css(veil,'99'))}
+addEventListener('resize',()=>setTimeout(toned,400)); // once the page has its new shape
 function draw(n,dt=0){
  if(!gl)return;const sky=air?.room(dt,calm)||[1,1,1,0];
  gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);gl.useProgram(Q.p);gl.bindVertexArray(none);gl.bindTexture(gl.TEXTURE_2D,room);

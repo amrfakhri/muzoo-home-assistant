@@ -5,11 +5,19 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:
 let id=store.get('muzoo-screen');if(!id){id=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');store.set('muzoo-screen',id)}
 const guess=()=>{const u=navigator.userAgent,touchMac=/Macintosh/.test(u)&&navigator.maxTouchPoints>1;
  return /CrKey/.test(u)?'Google screen':/\bTV\b|BRAVIA|\bAFT[A-Z]|GoogleTV|Tizen|Web0S/i.test(u)?'TV':/iPad/.test(u)||touchMac?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?'Android phone':'Android tablet'):/Windows/.test(u)?'Windows computer':/Macintosh/.test(u)?'Mac':/Linux/.test(u)?'Linux screen':'Screen'};
+// What the status bar, the camera and the home bar of a device cover. Home Assistant knows it best: a page in a frame that asks by itself counts it twice on an iPhone, and gets no answer on Android
+export const SIDES=['top','right','bottom','left'];
+export const px=(s,what)=>SIDES.map(k=>parseFloat(s.getPropertyValue(what+k))||0);
+export function covered(host,tell){const i=document.createElement('i');i.setAttribute('aria-hidden','true');i.style.cssText='position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:'+SIDES.map(k=>`var(--safe-area-content-inset-${k},var(--safe-area-inset-${k},env(safe-area-inset-${k},0px)))`).join(' ');
+ host.append(i);const o=window.ResizeObserver?new ResizeObserver(tell):null;try{o?.observe(i,{box:'border-box'})}catch{}addEventListener('resize',tell);
+ return{now:()=>px(getComputedStyle(i),'padding-'),end:()=>{o?.disconnect();removeEventListener('resize',tell);i.remove()}}}
+// tell the page in a frame how much of it is covered. It lays itself out again
+export function lay(f,c){let d;try{d=f?.contentDocument?.documentElement}catch{}if(!d)return;let other=false;SIDES.forEach((k,n)=>{const v=Math.max(0,c[n])+'px';if(d.style.getPropertyValue('--cut-'+k)!==v){d.style.setProperty('--cut-'+k,v);other=true}});if(other)f.contentWindow.dispatchEvent(new Event('resize'))}
 // one frame with a living Muzoo inside
 export function frame(events={first:()=>Z.state}){const f=document.createElement('iframe');f.title='Your home character';if(at.startsWith(location.origin+'/'))f.src=at+'live.html';else fetch(at+'live.html').then(r=>r.text()).then(t=>{f.srcdoc=t.replace('<head>',`<head><base href="${at}">`)}).catch(e=>f.muzoo?.failed(e)); // on the page of Google screens our files come from another address
  f.allow='autoplay';f.setAttribute('scrolling','no');f.style.cssText='border:0;display:block;background:#17494a;color-scheme:normal';
  events={did:w=>Z.ask({type:'muzoo/did',screen:id,what:w}).catch(()=>{}),act:d=>Z.ask({type:'muzoo/do',do:d}),game:k=>Z.play('play',k),menu:()=>Z.play('menu'),kids:()=>Z.kids(),ask:w=>Z.ask({type:'muzoo/ask',screen:id,what:w}),todo:()=>Z.play('todo'),days:()=>Z.play('days'),orders:()=>Z.play('orders'),parcels:()=>Z.ask({type:'muzoo/orders',screen:id}),plans:()=>Z.ask({type:'muzoo/days',screen:id}),past:()=>Z.play('past'),missed:()=>Z.ask({type:'muzoo/past',screen:id}),send:()=>Z.play('send'),notes:q=>Z.ask({type:'muzoo/send',screen:id,...q}),timer:()=>Z.play('timer'),timers:q=>Z.ask({type:'muzoo/timer',screen:id,...q}),todos:()=>Z.ask({type:'muzoo/todo',screen:id}),tick:(item,done)=>Z.ask({type:'muzoo/tick',screen:id,item,done}),...events};
- f.live=new Promise((yes,no)=>{f.muzoo={...events,ready:()=>yes(f.contentWindow.muzooLive),failed:no}});f.live.catch(()=>{});return f}
+ f.live=new Promise((yes,no)=>{f.muzoo={...events,laid:()=>events.laid?.(f),ready:()=>yes(f.contentWindow.muzooLive),failed:no}});f.live.catch(()=>{});return f}
 const Z=window.muzoo??={id,state:null,cards:new Set(),panel:false,started:false};
 Z.ask??=m=>Z.conn?Z.conn.sendMessagePromise(m):Promise.reject(Error('not connected'));
 if(!Z.started){Z.started=true;
@@ -23,14 +31,15 @@ if(!Z.started){Z.started=true;
  // a remote only reaches the page: while the pet covers it, its keys are for the pet
  let before=null;const deep=()=>{let a=document.activeElement;while(a?.shadowRoot?.activeElement)a=a.shadowRoot.activeElement;return a},big=()=>box&&!kids&&box.style.display!=='none'&&box.style.zIndex==='10000';
  addEventListener('keydown',e=>{if(!big()||e.altKey||e.ctrlKey||e.metaKey||!/^(Arrow\w+|Enter|Select|Escape|GoBack|BrowserBack)$/.test(e.key))return;e.preventDefault();e.stopImmediatePropagation();before??=deep();box.live.then(l=>l.key(e.key),()=>{})},true);
- const css=o=>{Object.assign(box.style,o);if(before&&!big()){before.focus?.({preventScroll:true});before=null}};
+ let edge;const laid=()=>{if(box)lay(box,box.style.zIndex==='10000'?(edge??=covered(document.body,laid)).now():[0,0,0,0])};
+ const css=o=>{Object.assign(box.style,o);laid();if(before&&!big()){before.focus?.({preventScroll:true});before=null}};
  const FULL={position:'fixed',inset:'0',right:'0',bottom:'0',width:'100%',height:'100%',borderRadius:'0',zIndex:'10000',boxShadow:'none',display:'block'};
  const SMALL={position:'fixed',inset:'auto 20px 20px auto',width:'132px',height:'132px',borderRadius:'50%',zIndex:'5',boxShadow:'0 8px 28px #0005',display:'block'};
  // moving in: seen once on a screen where the pet is new, and the setup page can follow it
  const moves=()=>!!(Z.state?.on&&Z.state.new&&!home&&!Z.panel&&!document.hidden);
  const tell=at=>{if(at<100&&at>=0&&at-told<8)return;told=at;Z.ask({type:'muzoo/wake',screen:id,at}).catch(()=>{})};
  const settled=()=>{home=true;clearTimeout(late)};
- const need=()=>{if(box)return box;box=frame({first:()=>({...Z.state,big:moves()}),step:tell,woke:()=>{settled();now={clip:'hello'};tell(100)},later:()=>{settled();box?.live.then(()=>tell(100),()=>{});show();arm()},ended:next,over:()=>{playing=false;show();arm()},leave:()=>{idle=false;show();arm()}});box.style.display='none';document.body.append(box);box.live.then(l=>{l.state(Z.state);show()},()=>{if(Z.state?.new)tell(-1);settled();now=null;queue=[];box?.remove();box=null});return box};
+ const need=()=>{if(box)return box;box=frame({laid,first:()=>({...Z.state,big:moves()}),step:tell,woke:()=>{settled();now={clip:'hello'};tell(100)},later:()=>{settled();box?.live.then(()=>tell(100),()=>{});show();arm()},ended:next,over:()=>{playing=false;show();arm()},leave:()=>{idle=false;show();arm()}});box.style.display='none';document.body.append(box);box.live.then(l=>{l.state(Z.state);show()},()=>{if(Z.state?.new)tell(-1);settled();now=null;queue=[];box?.remove();box=null});return box};
  // what should be seen at this moment?
  const show=()=>{const s=Z.state,on=s?.on;if(on&&s.kid&&!left&&!kids&&!now&&!playing&&!Z.panel&&!document.hidden&&(!s.new||home)){Z.kids();return} // a screen for the children
   if(!on){home=false;told=-9}if(!on&&!now){box?.remove();box=null;playing=false;return}
@@ -66,7 +75,7 @@ if(!Z.started){Z.started=true;
 // Muzoo as a card on a dashboard
 if(!customElements.get('muzoo-card')){customElements.define('muzoo-card',class extends HTMLElement{
  setConfig(c){this.full=!!c.full;this.h=Math.min(900,Math.max(120,+c.height||260))}
- connectedCallback(){Z.cards.add(this);if(this.f){this.f.remove()}const c=document.createElement('ha-card');c.style.cssText='display:block;overflow:hidden';this.f=frame();this.f.style.width='100%';this.f.style.height=this.full?'100vh':this.h+'px';c.append(this.f);this.replaceChildren(c);this.f.live.then(l=>{l.mode(this.full?'idle':'small');if(Z.state)l.state(Z.state)},()=>{c.textContent='Your character cannot start on this screen.';c.style.padding='16px'})}
+ connectedCallback(){Z.cards.add(this);if(this.f){this.f.remove()}const c=document.createElement('ha-card');c.style.cssText='display:block;overflow:hidden';this.f=frame({first:()=>Z.state,laid:f=>{if(!this.full)lay(f,[0,0,0,0])}});this.f.style.width='100%';this.f.style.height=this.full?'100vh':this.h+'px';c.append(this.f);this.replaceChildren(c);this.f.live.then(l=>{l.mode(this.full?'idle':'small');if(Z.state)l.state(Z.state)},()=>{c.textContent='Your character cannot start on this screen.';c.style.padding='16px'})}
  disconnectedCallback(){Z.cards.delete(this);this.replaceChildren();this.f=null}
  state(s){this.f?.live.then(l=>l.state(s),()=>{})}
  moment(n){this.f?.live.then(l=>l.moment(n),()=>{})}

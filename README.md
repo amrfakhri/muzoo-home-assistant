@@ -42,7 +42,7 @@ Muzoo does not replace a smoke or water alarm.
 |---|---|
 | Which addresses does it use? | `const.py` and `plus.py` |
 | What are the anonymous numbers, and when are they sent? | `tally.py`, and `_count` in `__init__.py` |
-| How does it look for a new version? | `update.py` |
+| How does it look for a new version? | `update.py` and `news.py` |
 | What is sent for Plus? | `licence.py` |
 | Which devices does it look at? | `discover.py` |
 | What does the animation engine do? | the folder `engine` |

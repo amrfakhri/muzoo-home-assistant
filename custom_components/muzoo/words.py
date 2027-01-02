@@ -218,6 +218,8 @@ Delivered|Zugestellt|تم التوصيل|Entregado|Livré|Bezorgd|Consegnato|Dor
 Problem|Problem|مشكلة|Problema|Problème|Probleem|Problema|Problem
 Deliveries|Lieferungen|الطلبات|Pedidos|Livraisons|Bestellingen|Consegne|Przesyłki
 Say what is inside|Sagen, was drin ist|ذكر ما بداخل الطلب|Decir qué hay dentro|Dire ce qu’il y a dedans|Zeggen wat erin zit|Dire cosa c’è dentro|Mówić, co jest w środku
+A new version of me is here. To finish, Home Assistant has to restart once. You choose when.|Eine neue Version von mir ist da. Zum Abschluss muss Home Assistant einmal neu starten. Du entscheidest, wann.|وصل إصدار جديد مني. لإكماله يحتاج Home Assistant إلى إعادة تشغيل مرة واحدة. أنتم تختارون الوقت.|Ha llegado una versión nueva de mí. Para terminar, Home Assistant tiene que reiniciarse una vez. Tú eliges cuándo.|Une nouvelle version de moi est là. Pour finir, Home Assistant doit redémarrer une fois. Tu choisis quand.|Er is een nieuwe versie van mij. Om af te ronden moet Home Assistant één keer opnieuw starten. Jij kiest wanneer.|È arrivata una mia nuova versione. Per finire, Home Assistant deve riavviarsi una volta. Scegli tu quando.|Jest moja nowa wersja. Aby dokończyć, Home Assistant musi raz uruchomić się ponownie. Ty wybierasz kiedy.
+Choose when|Zeitpunkt wählen|اختيار الوقت|Elegir cuándo|Choisir quand|Kies wanneer|Scegli quando|Wybierz kiedy
 Nothing on its way|Nichts unterwegs|لا شيء في الطريق|Nada en camino|Rien en route|Niets onderweg|Niente in viaggio|Nic nie jest w drodze
 """
 ALL = {row.split("|")[0]: row.split("|") for row in ROWS.strip().split("\n")}

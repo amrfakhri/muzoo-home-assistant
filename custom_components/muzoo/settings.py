@@ -42,8 +42,8 @@ START = {
     "phoneLoud": True,  # smoke and water ring on a phone, also when it is silent
     "phonePic": True,  # a visitor comes with a picture of the camera at the door
     "hush": False,  # quiet until somebody switches it off
-    "look": "float",
-    "after": 2,  # minutes until the screensaver
+    "look": "float",  # how the pet appears on a screen that has no choice of its own yet
+    "after": 2,  # and there, minutes until the screensaver
     "vol": 80,
     "cap": True,
     "calm": False,

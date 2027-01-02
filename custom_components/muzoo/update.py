@@ -20,7 +20,7 @@ SCAN_INTERVAL = timedelta(days=1)
 
 
 class News(PetEntity, UpdateEntity):
-    """One press: fetch, change the files, restart."""
+    """One press: fetch the new version and ask for a restart. Home Assistant is never restarted from here."""
 
     _attr_device_class = UpdateDeviceClass.FIRMWARE
     _attr_supported_features = UpdateEntityFeature.INSTALL | UpdateEntityFeature.PROGRESS
@@ -48,6 +48,10 @@ class News(PetEntity, UpdateEntity):
             self._attr_latest_version = new if parcel.newer(new, VERSION) else VERSION
         except (ClientError, TimeoutError, UnicodeDecodeError, parcel.Broken) as err:
             LOG.debug("No news: %s", err)
+        self.async_write_ha_state()
+        await self.muzoo.news.look()
+        if self.muzoo.waiting:  # once a day, until it is done
+            self.muzoo.please()
 
     async def async_install(self, version, backup, **kwargs) -> None:
         run = self.hass.async_add_executor_job
@@ -58,17 +62,26 @@ class News(PetEntity, UpdateEntity):
             new = parcel.signed(text, plus.MAKER)
             if not parcel.newer(new["version"], VERSION):  # an old list is signed too, but nobody gets an older version this way
                 raise parcel.Broken("not newer")
+            if self.muzoo.waiting == new["version"]:  # it is here already
+                self.muzoo.please()
+                return
             files = await run(parcel.old, new)
-            for name, (size, _) in new["files"].items():
-                if name not in files:
-                    files[name] = await self._get(f"files/{new['version']}/{name}", size)
-            await run(parcel.put, new, text, files)
+            want = {name: size for name, (size, _) in new["files"].items() if name not in files}
+            came = 0
+            for name, size in want.items():
+                files[name] = await self._get(f"files/{new['version']}/{name}", size)
+                came += size
+                self._attr_update_percentage = came * 100 // max(1, sum(want.values()))
+                self.async_write_ha_state()
+            await run(parcel.lay, new, text, files)
         except (ClientError, TimeoutError, OSError, UnicodeDecodeError, parcel.Broken) as err:
             raise HomeAssistantError(f"The new version could not be fetched. Nothing was changed. ({err})") from err
         finally:
             self._attr_in_progress = False
+            self._attr_update_percentage = None
             self.async_write_ha_state()
-        await self.hass.services.async_call("homeassistant", "restart", blocking=False)
+        self.muzoo.waiting = new["version"]
+        self.muzoo.please()
 
 
 async def async_setup_entry(hass, entry, add) -> None:

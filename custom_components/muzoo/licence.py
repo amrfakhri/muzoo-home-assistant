@@ -10,7 +10,7 @@ from pathlib import Path
 import time
 from types import SimpleNamespace
 
-from aiohttp import ClientError, web
+from aiohttp import ClientError, ClientTimeout, web
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.helpers import instance_id
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -42,6 +42,7 @@ class Key:
         self.packs: dict[str, dict[str, bytes]] = {}  # address: its files
         self.trouble = kept.get("trouble", "")  # why it went off
         self.again = 0.0  # when to ask next
+        self.size, self.came = 0, 0  # of all packages together: how large they are, and how much is done
 
     @property
     def on(self) -> bool:
@@ -96,6 +97,7 @@ class Key:
         run, folder = self.hass.async_add_executor_job, self.all.folder
         try:
             packs = {}
+            self.size, self.came = sum(p.get("size") or 0 for p in allowed["packs"]), 0
             for p in allowed["packs"]:
                 files = self.packs.get(at := self._address(p))
                 if files is None:
@@ -106,6 +108,7 @@ class Key:
                         files = await run(plus.unlock, data, p)
                         await run(plus.keep, folder, p["name"], data)
                 packs[at] = files
+                self.came += p.get("size") or 0
             self.allowed, self.packs, self.trouble = allowed, packs, ""
             self.kept |= {"lease": got["lease"], "sign": got["sign"], "trouble": ""}
         except (Refused, plus.NotPlus, OSError):
@@ -114,7 +117,8 @@ class Key:
 
     async def _fetch(self, url: str) -> bytes:
         try:
-            async with asyncio.timeout(300), async_get_clientsession(self.hass).get(url) as r:
+            # as long as something arrives it goes on, also on a slow line. Half a minute of silence is an end
+            async with async_get_clientsession(self.hass).get(url, timeout=ClientTimeout(total=900, sock_connect=20, sock_read=30)) as r:
                 if r.status != 200:
                     raise Refused("away")
                 out = bytearray()
@@ -122,6 +126,9 @@ class Key:
                     out += part
                     if len(out) > plus.MOST:
                         raise Refused("away")
+                    # Plus comes in several packages. Somebody who waits sees one way, that never goes back
+                    if self.all.far is not None and (size := self.size or r.content_length):
+                        self.all.far = max(self.all.far, min(99, 100 * (self.came + len(out)) // size))
                 return bytes(out)
         except (ClientError, TimeoutError) as err:
             raise Refused("away") from err
@@ -168,6 +175,8 @@ class Licence:
         self.ticket, self.until, self.sold = "", 0.0, ""  # a payment we wait for: its number, until when, and how it ended
         self.shop, self.asked = False, 0.0  # is Plus on sale, and when to ask again
         self.loaded = self.gone = False
+        self.far: int | None = None  # how much of a package has arrived, in percent. None: nothing is being fetched for somebody
+        self.starting: asyncio.Task | None = None  # the free days, while they are being fetched
 
     @classmethod
     def of(cls, muzoo, folder: str) -> Licence:
@@ -249,10 +258,24 @@ class Licence:
             return {"until": day(self.trial.allowed["until"])}
         if self.over:
             return {"over": day(self.over), "days": int((time.time() - self.over) // DAY)}
-        return {} if any(k.on and k.allowed["what"] in ("plus", "all") for k in self.keys) else {"can": True}
+        if any(k.on and k.allowed["what"] in ("plus", "all") for k in self.keys):
+            return {}
+        return {"can": True} | ({"far": self.far or 0} if self.starting and not self.starting.done() else {})
 
     async def begin(self) -> str:
-        """Start the seven free days. Gives nothing, or what is wrong."""
+        """Start the seven free days. Gives nothing, or what is wrong. It goes on when the page is closed, and a second press waits for the first."""
+        if not self.starting or self.starting.done():
+            self.starting = self.hass.async_create_background_task(self._begin(), "Pet: first free days")
+        return await asyncio.shield(self.starting)
+
+    async def _begin(self) -> str:
+        self.far = 0
+        try:
+            return await self._start()
+        finally:
+            self.far = None
+
+    async def _start(self) -> str:
         async with self.one:
             if self.gone:
                 return "away"
@@ -348,6 +371,13 @@ class Licence:
         """Switch a key on here. Gives nothing, or what is wrong."""
         if not (text := plus.tidy(text)):
             return "unknown"
+        self.far = 0
+        try:
+            return await self._use(text)
+        finally:
+            self.far = None
+
+    async def _use(self, text: str) -> str:
         async with self.one:
             if self.gone:  # the pet was taken away meanwhile. The key was not used up
                 return "away"

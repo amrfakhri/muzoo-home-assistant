@@ -91,17 +91,40 @@ def old(new: dict) -> dict[str, bytes]:
     return out
 
 
-def put(new: dict, text: str, files: dict[str, bytes], to: Path = HERE) -> None:
-    """Change the whole folder at once, or not at all."""
+def beside(to: Path, what: str) -> Path:
+    """Name a folder of ours outside custom_components, because Home Assistant takes everything in there for a part of itself."""
+    return to.parent.parent / f".{to.name}-{what}"
+
+
+def lay(new: dict, text: str, files: dict[str, bytes], to: Path = HERE) -> None:
+    """Put the new version beside the old one, whole or not at all. Nothing that runs is touched."""
     if set(files) != set(new["files"]) or not all(right(files[n], w) for n, w in new["files"].items()):
         raise Broken("files")
-    fresh, away = (to.with_name(f".{to.name}-{w}") for w in ("new", "old"))
-    for p in (fresh, away):
-        shutil.rmtree(p, ignore_errors=True)
+    fresh = beside(to, "new")
+    shutil.rmtree(fresh, ignore_errors=True)
     for name, data in files.items():
         (fresh / name).parent.mkdir(parents=True, exist_ok=True)
         (fresh / name).write_bytes(data)
-    (fresh / LIST).write_text(text)
+    (fresh / LIST).write_text(text)  # last: without it the folder does not count
+
+
+def waits(than: str, to: Path = HERE) -> str:
+    """Name the version that lies beside this one and waits for a restart, or nothing."""
+    fresh = beside(to, "new")
+    try:
+        new = read((fresh / LIST).read_text())
+        whole = all((fresh / n).stat().st_size == size for n, (size, _) in new["files"].items())
+    except (OSError, Broken):
+        return ""
+    return new["version"] if whole and newer(new["version"], than) else ""
+
+
+def change(than: str, to: Path = HERE) -> bool:
+    """Change the whole folder at once, or not at all. Done while Home Assistant goes down, so the old version runs whole until then."""
+    if not waits(than, to):
+        return False
+    fresh, away = beside(to, "new"), beside(to, "old")
+    shutil.rmtree(away, ignore_errors=True)
     to.rename(away)
     try:
         fresh.rename(to)
@@ -109,3 +132,9 @@ def put(new: dict, text: str, files: dict[str, bytes], to: Path = HERE) -> None:
         away.rename(to)
         raise
     shutil.rmtree(away, ignore_errors=True)
+    return True
+
+
+def forget(to: Path = HERE) -> None:
+    """Take a version away that still waits."""
+    shutil.rmtree(beside(to, "new"), ignore_errors=True)
