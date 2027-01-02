@@ -162,6 +162,14 @@ func alone(s *show, p *pose, t float64) bool {
 		return false
 	}
 	h.act(s, p, &want, u, ease(u/.35)*(1-ease((u-h.long+.4)/.4)))
+	if folk[who] && turn.kind == len(list)-len(moody()) { // its own way with a song, and with a late hour
+		switch mood {
+		case "music":
+			notes(s, u, h.long)
+		case "night":
+			sleeping(s, u, 1.6, h.long)
+		}
+	}
 	return true
 }
 

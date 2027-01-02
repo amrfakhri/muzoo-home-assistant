@@ -15,6 +15,7 @@ GROWN = {"astronaut": "w", "mira": "w", "radio": "m", "detective": "m", "stones"
 CLEAR = ("en", "ar")  # the languages these voices speak
 FREE = ("fluffy", "astronaut", "cat", "puppy")  # the others come with the Plus package
 WALLS = ("blue", "plum", "berry", "clay", "stone", "night", "hills")  # the wallpapers, and empty for the green one. The same list is in setup.js
+ART = re.compile(r"art-[a-z0-9]{1,20}")  # one by an artist, see art.py
 WALLS_PLUS = ("dunes", "sea", "aurora", "city")  # these come with Plus
 START = {
     "lang": "",  # empty until the setup has asked: English
@@ -177,7 +178,7 @@ def clean(patch: dict) -> dict:
         elif key == "look":
             value = value if value in ("card", "float", "full") else None
         elif key == "wall":
-            value = value if value in ("", *WALLS, *WALLS_PLUS, "mine") else None
+            value = value if value in ("", *WALLS, *WALLS_PLUS, "mine") or isinstance(value, str) and ART.fullmatch(value) else None
         elif key == "talker":
             value = value if value in ("", "w", "m") else None
         elif key == "talk":
@@ -208,9 +209,11 @@ def gets(settings: dict, phone: str, kind: str) -> bool:
     return bool(settings["phoneOwn"].get(f"{phone}|{kind}", settings["phoneLoud"] if kind == "loud" else settings["phoneFor"].get(kind, 0)))
 
 
-def wall_of(settings: dict, plus: bool, photo: str = "") -> str:
-    """Give the wallpaper for the screens. One of Plus waits while there is no Plus, and "mine" needs a picture."""
+def wall_of(settings: dict, plus: bool, photo: str = "", arts=()) -> str:
+    """Give the wallpaper for the screens. One of Plus waits while there is no Plus, and "mine" and those by artists need their picture."""
     wall = settings["wall"]
+    if wall.startswith("art-"):
+        return wall if wall[4:] in arts else ""
     return "" if wall == "mine" and not photo or wall in (*WALLS_PLUS, "mine") and not plus else wall
 
 

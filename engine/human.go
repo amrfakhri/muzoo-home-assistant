@@ -189,6 +189,7 @@ func (s *show) perform(p *pose, t, b float64) {
 	if f != nil {
 		steady.own = true
 		f(s, p, t)
+		s.around(t)
 		return
 	}
 	rest := *p
@@ -202,6 +203,83 @@ func (s *show) perform(p *pose, t, b float64) {
 		p.rz = rest.rz + (p.rz-rest.rz)*.45
 		p.q = rest.q + (p.q-rest.q)*.25
 		p.spin *= 0
+	}
+}
+
+// around is what the grown-ups have in the air around them, the same as everybody else: they stand still, the scene does not.
+func (s *show) around(t float64) {
+	next := func(from, step, rest float64) bool { // one more of them
+		n := int((t - from) / step)
+		if t < from || n < s.burst || t > s.sc.leave-rest {
+			return false
+		}
+		s.burst = n + 1
+		return true
+	}
+	at := func(n int, from float64) bool { // once
+		if s.burst != n || t < from {
+			return false
+		}
+		s.burst++
+		return true
+	}
+	switch s.sc.name {
+	case "smoke": // at the flame, on the Echo Show. Other screens have more power, and get smoky
+		if next(.35, .42, 1.6) {
+			s.bits = append(s.bits, bit{x: 180 + (s.rnd.Float64()-.5)*90, y: 130, vx: (s.rnd.Float64() - .5) * 40, vy: -45, vp: 1, w: .5 + .4*s.rnd.Float64(), s: s.a.cloud, g: -20, life: 1.8})
+		}
+	case "leak":
+		if next(.35, .11, 1.2) {
+			s.bits = append(s.bits, bit{x: 40 + s.rnd.Float64()*(W-80), y: -30, vy: 160, w: .3 + .4*s.rnd.Float64(), s: s.a.drop, g: 900, life: 1.35, front: s.rnd.Intn(2) == 0})
+		}
+	case "warm":
+		if next(.8, 1.15, 1.2) {
+			d := float64(s.burst%2*2 - 1)
+			s.bits = append(s.bits, bit{x: s.in[0] + d*105, y: s.in[1] - 330, vx: d * 40, vy: -90, w: .5, s: s.a.drop, g: 300, life: 1.2, front: true})
+		}
+	case "battery":
+		s.snore(t, 3.8, 1.1)
+	case "night":
+		s.snore(t, 3, .9)
+	case "washer":
+		if at(0, 1) {
+			s.float(s.a.star, 10, s.in[0], s.in[1]-310, .5)
+		}
+	case "welcome", "fine":
+		if at(0, .6) {
+			s.float(s.a.star, 9, s.in[0], s.in[1]-310, .5)
+		}
+		if at(1, 2.7) {
+			s.float(s.a.heart, 9, s.in[0], s.in[1]-390, .58)
+		}
+	case "thanks":
+		if at(0, 1) {
+			s.float(s.a.heart, 8, s.in[0], s.in[1]-390, .55)
+			s.float(s.a.star, 8, s.in[0], s.in[1]-310, .5)
+		}
+	}
+}
+
+// smoky is the smoke that rises behind everybody while there is a smoke alarm.
+func (s *show) smoky(t, out float64) {
+	if s.sc.name != "smoke" {
+		return
+	}
+	const all = 12
+	in, wide := ease((t-.4)/1.2)*(1-out), 70.0
+	if !folk[who] { // the others are round
+		wide = 150
+	}
+	for i := range all {
+		n := float64(i)
+		u := t/3.4 + n/all + .5
+		u -= math.Floor(u)
+		d := float64(i%2*2 - 1)
+		x := s.in[0] + d*(wide+95*math.Abs(math.Sin(n*2.4))*(.6+.6*u)) + 22*math.Sin(t*1.3+n*1.7)
+		y, k, al := s.in[1]-10-470*u, .45+1.15*u, math.Min(1, 8*u)*math.Pow(1-u, .5)*in
+		for _, c := range [3][3]float64{{0, 0, 1}, {-52, 26, .8}, {46, 34, .72}} { // three balls make a cloud
+			s.c.part(s.a.shade, place{100, 20, x + c[0]*k*d, y + c[1]*k, k * c[2], k * c[2] * 4.8, 0, al}, warp{zoom: 1, sx: 1, sy: 1})
+		}
 	}
 }
 

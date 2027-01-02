@@ -254,12 +254,12 @@ class Licence:
     def free_days(self) -> dict:
         """Tell about the seven free days: they can begin, they run until a day, or they ended on one."""
         day = lambda at: datetime.fromtimestamp(at).date().isoformat()  # noqa: E731
+        if any(k.on and k.allowed["what"] in ("plus", "all") for k in self.keys):
+            return {}
         if self.trial and self.trial.on:
             return {"until": day(self.trial.allowed["until"])}
         if self.over:
             return {"over": day(self.over), "days": int((time.time() - self.over) // DAY)}
-        if any(k.on and k.allowed["what"] in ("plus", "all") for k in self.keys):
-            return {}
         return {"can": True} | ({"far": self.far or 0} if self.starting and not self.starting.done() else {})
 
     async def begin(self) -> str:

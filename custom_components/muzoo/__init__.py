@@ -31,7 +31,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import cast, chores, days, discover, doses, news, night, orders, parcel, past, photo, phone as mobile, prayer, seasons, settings, tally, timer, tune
+from . import art, cast, chores, days, discover, doses, news, night, orders, parcel, past, photo, phone as mobile, prayer, seasons, settings, tally, timer, tune
 from .const import COUNT, DOMAIN, FILES, VERSION
 from .licence import Licence, PlusFiles, forget
 from .show import Shows, is_show
@@ -83,6 +83,7 @@ class Muzoo:
         self.busy = False  # it is saying good night
         self.own: dict[str, str] = {}  # the pets a key opened, and where they are
         self.photo, self.photo_mark = b"", ""  # people's own wallpaper
+        self.art = art.Art(self)  # the one by an artist
         self.plus = ""  # where the voices and outfits are, empty without Plus
         self.lists: dict[str, dict] = {}  # to-do list: what is on it
         self.ticked: dict[str, tuple[float, str]] = {}  # what was ticked off on a screen: when and where
@@ -142,6 +143,7 @@ class Muzoo:
         self.known = orders.clean(saved.get("orders"))
         self.news.told = news.told(saved.get("news"))
         self._photo(await self.hass.async_add_executor_job(photo.read, photo.where(self.hass)))
+        self.art.load(await self.hass.async_add_executor_job(photo.read, art.where(self.hass)), saved.get("art"))
         await self.licence.load()
         self._plus()
 
@@ -195,7 +197,7 @@ class Muzoo:
         self.store.async_delay_save(self._kept, 2)
 
     def _kept(self) -> dict:
-        return {"settings": self.settings, "screens": self.screens, "told": self.watch.told, "numbers": self.numbers, "partied": self.partied, "reminded": self.reminded, "minded": self.minded, "eved": self.eved, "past": self.past, "dosed": self.dosed, "hailed": self.hailed, "timers": self.timers, "wish": self.wish, "orders": self.known, "news": self.news.told}
+        return {"settings": self.settings, "screens": self.screens, "told": self.watch.told, "numbers": self.numbers, "partied": self.partied, "reminded": self.reminded, "minded": self.minded, "eved": self.eved, "past": self.past, "dosed": self.dosed, "hailed": self.hailed, "timers": self.timers, "wish": self.wish, "orders": self.known, "news": self.news.told, "art": self.art.kept()}
 
     # ---- what is in this home
 
@@ -1065,7 +1067,7 @@ class Muzoo:
         """Give a screen what it needs, and nothing about the home."""
         mine = self.screens.get(screen, {})
         s = self.settings
-        out = {k: s[k] for k in ("vol", "talk", "talker", "cap", "calm", "h24", "after", "done", "pet", "season", "moon", "xmas", "easter")} | {"kids": s["kids"] and self.corner, "lang": s["lang"] or "en", "wall": settings.wall_of(s, bool(self.plus), self.photo_mark), "photo": self.photo_at() if s["wall"] == "mine" else ""}
+        out = {k: s[k] for k in ("vol", "talk", "talker", "cap", "calm", "h24", "after", "done", "pet", "season", "moon", "xmas", "easter")} | {"kids": s["kids"] and self.corner, "lang": s["lang"] or "en", "wall": settings.wall_of(s, bool(self.plus), self.photo_mark, self.art.here), "photo": self.photo_at() if s["wall"] == "mine" else (self.art.public(s["wall"]) or {}).get("at", "")}
         today = dt_util.now().date()
         out |= {"day": today.isoformat(), "bday": settings.born(s, today) if self.plus else [], "plus": self.plus or None, "own": self.own, "engine": self.licence.moves or None}  # for the clothes of the season
         if not self.plus:
@@ -1154,6 +1156,7 @@ class Muzoo:
                 screen["after"] = new["after"]
             if isinstance(new.get("name"), str) and new["name"].strip():
                 screen["name"] = new["name"].strip()[:60]
+        self.art.settle()
         self.save()
         self.look()
         self.feel()
@@ -1181,6 +1184,7 @@ class Muzoo:
             "restart": self.waiting,
             "next": self.news.public(),
             "photo": self.photo_at(),
+            "art": self.art.public(self.settings["wall"]),
             "corner": self.corner,
             "sky": self.sky,
             "mood": self.mood,
@@ -1209,11 +1213,13 @@ class Muzoo:
             self._tick()
             self.show(always=True)
             self.hass.async_create_background_task(self.news.look(), "muzoo news")
+            self.art.settle()
 
         @callback
         def again(_now) -> None:
             self.look()
             self.hass.async_create_background_task(self.news.look(), "muzoo news")
+            self.art.settle()
 
         self._stops = [
             async_at_started(self.hass, began),
@@ -1226,6 +1232,7 @@ class Muzoo:
 
     async def stop(self) -> None:
         self.over = True
+        self.art.stop()
         for stop in self._stops:
             stop()
         if self._stop_states:
@@ -1320,6 +1327,20 @@ async def ws_photo(hass, connection, msg) -> None:
         connection.send_error(msg["id"], "full", "It could not be kept")
         return
     connection.send_result(msg["id"], muzoo.all())
+
+
+@websocket_api.websocket_command({vol.Required("type"): "muzoo/art", vol.Optional("pick", default=""): vol.All(str, vol.Length(max=20))})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_art(hass, connection, msg) -> None:
+    """The wallpapers by artists: their list, or one of them to look at. Only this asks the internet for them."""
+    if not (muzoo := _muzoo(hass, connection, msg)):
+        return
+    try:
+        connection.send_result(msg["id"], {"art": await muzoo.art.pick(msg["pick"])} if msg["pick"] else {"list": await muzoo.art.all()})
+    except parcel.Broken as err:
+        LOG.debug("The wallpapers did not come: %s", err)
+        connection.send_error(msg["id"], "away", "The pictures did not come")
 
 
 @websocket_api.websocket_command({vol.Required("type"): "muzoo/wake", vol.Required("screen"): str, vol.Required("at"): vol.All(int, vol.Range(min=-1, max=100))})
@@ -1720,8 +1741,9 @@ async def async_setup_entry(hass, entry) -> bool:
         hass.data[DOMAIN + "_once"] = True
         await hass.http.async_register_static_paths([StaticPathConfig(here, str(Path(__file__).parent / "www"), True)])
         hass.http.register_view(PlusFiles())
+        hass.http.register_view(art.ArtFile())
         hass.http.register_view(cast.CastFile())
-        for command in (ws_listen, ws_get, ws_set, ws_wake, ws_wakes, ws_kids, ws_hello, ws_scene, ws_phone, ws_did, ws_do, ws_ask, ws_todo, ws_days, ws_orders, ws_tick, ws_key, ws_try, ws_far, ws_update, ws_later, ws_restart, ws_shop, ws_buy, ws_timer, ws_past, ws_send, ws_again, ws_cast, ws_photo):
+        for command in (ws_listen, ws_get, ws_set, ws_wake, ws_wakes, ws_kids, ws_hello, ws_scene, ws_phone, ws_did, ws_do, ws_ask, ws_todo, ws_days, ws_orders, ws_tick, ws_key, ws_try, ws_far, ws_update, ws_later, ws_restart, ws_shop, ws_buy, ws_timer, ws_past, ws_send, ws_again, ws_cast, ws_photo, ws_art):
             websocket_api.async_register_command(hass, command)
     if await hass.async_add_executor_job(parcel.here):  # only homes that fetch their files by themselves
         muzoo.waiting = await hass.async_add_executor_job(parcel.waits, VERSION)
@@ -1757,4 +1779,5 @@ async def async_remove_entry(hass, entry) -> None:
     await cast.put(hass, False)
     await Store(hass, 1, DOMAIN).async_remove()
     await hass.async_add_executor_job(photo.write, photo.where(hass), b"")
+    await hass.async_add_executor_job(photo.write, art.where(hass), b"")
     await hass.async_add_executor_job(parcel.forget)

@@ -1,8 +1,8 @@
 name: Muzoo
-version: "0.59.0"
+version: "0.60.0"
 image: get.lammahlabs.com/muzoo/{arch} # ready-made, so a home builds nothing. See image() in make.py
 slug: muzoo
-description: A little pet for your smart home. Press Install, then Start, then Open Web UI.
+description: A little character for your smart home. Press Install, then Start, then Open Web UI.
 url: https://lammahlabs.com/muzoo/help
 arch:
   - aarch64

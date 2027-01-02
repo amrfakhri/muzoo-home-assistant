@@ -63,12 +63,12 @@ function fit(jump){
  const v=place(w,h),t=v.t||[v.a[0]+74*v.a[2],v.a[1]+322*v.a[2]];host.room?.(Math.min((v.b[0]+924*v.b[2]),w-v.b[0]-924*v.b[2])>=350*v.b[2]);goal=[...v.a,...v.b,v.words,(v.b[0]+art.feetX*v.b[2])/w-.725,...t];if(jump||!now)now=[...goal]}
 // ---- the wallpaper. A colour fills the screen. A scene keeps its shape: its light stays behind the character, and its ground under the feet
 let paper={id:''},pinned=0;
-const SCENERY=['night','hills','dunes','sea','aurora','city'],WALLS=['','blue','plum','berry','clay','stone',...SCENERY];
-function framed(now1=now){const own=paper.id==='mine';if(!own&&!SCENERY.includes(paper.id))return[1,1,-now1[7],0];
+const OWN=/^(mine$|art-)/,SCENERY=['night','hills','dunes','sea','aurora','city'],WALLS=['','blue','plum','berry','clay','stone',...SCENERY];
+function framed(now1=now){const own=OWN.test(paper.id);if(!own&&!SCENERY.includes(paper.id))return[1,1,-now1[7],0];
  const w=cv.width/dpr,h=cv.height/dpr,a=w/h;if(own){const r=paper.w/paper.h,x=Math.min(1,a/r),y=Math.min(1,r/a);return[x,y,(1-x)/2,(1-y)*.4]} // the middle of a photo, a little above it
  const x=Math.min(1,a/1.6),y=Math.min(1,1.6/a),at=.725+now1[7],feet=(now1[4]+art.feetY*now1[5])/h;
  return[x,y,Math.min(1-x,Math.max(0,.725-at*x)),Math.min(.3,Math.max(0,.9-feet*y))]}
-async function hang(id,src=''){id=WALLS.includes(id)||id==='mine'&&src?id:'';if(id!=='mine')src='';const my=++pinned;if(id===paper.id&&src===paper.src){toned();return true}
+async function hang(id,src=''){id=WALLS.includes(id)||OWN.test(id)&&src?id:'';if(!OWN.test(id))src='';const my=++pinned;if(id===paper.id&&src===paper.src){toned();return true}
  let i;try{i=await picture(src||(id?`wall/${id}.webp`:'room.png'))}catch{return false} // then the last one stays
  if(my!==pinned)return true;paper={id,src,w:i.width,h:i.height};if(gl&&room)room=tex(room,i,false);else if(!gl)cv.style.background=`#17494a url("${i.src}") 50% 100%/cover`;host.walled?.(id);look1(id&&i);return true}
 // ---- what lies on the wallpaper takes its colour from there: a darker shade of the part behind it, or a lighter one where that is dark already. How light each one is never depends on the picture, so words stay easy to read. The green one has the colours of the page itself
@@ -78,7 +78,7 @@ const lab=(r,g,b)=>{const f=v=>(v/=255)<.04045?v/12.92:((v+.055)/1.055)**2.4;[r,
 const rgb=(L,C,h)=>{for(;;C-=.005){const a=Math.max(0,C)*Math.cos(h),b=Math.max(0,C)*Math.sin(h),l=(L+.3963*a+.2158*b)**3,m=(L-.1056*a-.0639*b)**3,s=(L-.0895*a-1.2915*b)**3,v=[4.0767*l-3.3077*m+.231*s,-1.2685*l+2.6097*m-.3413*s,-.0042*l-.7034*m+1.7076*s];if(C<=0||v.every(x=>x>-.002&&x<1.002))return v.map(x=>Math.round(255*Math.min(1,Math.max(0,x<=.0031308?12.92*x:1.055*x**(1/2.4)-.055))))}};
 function toned(){const put=(k,v)=>{const s=document.documentElement.style;v?s.setProperty('--wall-'+k,v):s.removeProperty('--wall-'+k)};
  if(!bits||!goal){for(const k of ['veil','deep','tone','ink','soft','pale','over','glow'])put(k);api.toned?.('');return}
- const plain=paper.id!=='mine'&&!SCENERY.includes(paper.id),[cx,cy,ox,oy]=plain?[1,1,.225,0]:framed(goal),tall=!plain&&innerWidth<innerHeight*1.05,bins=Array.from({length:12},()=>[0,0,0]);let n=0,light=0; // the lists lie on the left, or at the top of a phone, and the buttons along the bottom. A plain colour gives the same everywhere
+ const plain=!OWN.test(paper.id)&&!SCENERY.includes(paper.id),[cx,cy,ox,oy]=plain?[1,1,.225,0]:framed(goal),tall=!plain&&innerWidth<innerHeight*1.05,bins=Array.from({length:12},()=>[0,0,0]);let n=0,light=0; // the lists lie on the left, or at the top of a phone, and the buttons along the bottom. A plain colour gives the same everywhere
  for(let y=0;y<MAP[1];y++)for(let x=0;x<MAP[0];x++){const u=(x+.5)/MAP[0],v=(y+.5)/MAP[1];if(!(v>.8||(tall?v<.5:T.rtl&&!plain?u>.42:u<.58)))continue;
   const at=(t,m)=>Math.min(m-1,Math.max(0,Math.floor(t*m))),p=4*(at(v*cy+oy,MAP[1])*MAP[0]+at(u*cx+ox,MAP[0])),[L,a,b]=lab(bits[p],bits[p+1],bits[p+2]),c=Math.hypot(a,b);n++;light+=L;const k=bins[Math.floor((Math.atan2(b,a)/Math.PI+1)*5.9999)];k[0]+=a;k[1]+=b;k[2]+=c}
  light/=n;let best=0;const sum=i=>[11,0,1].reduce((t,d)=>{const k=bins[(i+d)%12];return[t[0]+k[0],t[1]+k[1],t[2]+k[2]]},[0,0,0]);for(let i=1;i<12;i++)if(sum(i)[2]>sum(best)[2])best=i; // the colour there is most of, not a mix of all

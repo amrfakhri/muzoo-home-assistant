@@ -631,6 +631,7 @@ func (s *show) draw() {
 		w.y += mid * z * (math.Cos(s.spin) - 1)
 		w.rot += s.spin
 	}
+	s.smoky(t, out)
 	w = s.floats(w)
 	s.beside(t, out)
 	far := 1 - math.Min(.55, s.y/230)
